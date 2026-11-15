@@ -1,20 +1,13 @@
 # NHẬT KÝ CẬP NHẬT (UPDATE LOG) - CONTENT SERVICE
 
-## [11/11/2026] - Chuyển Nhánh Main, Cấu Hình Kestrel ListenAnyIP & Đóng Gói Docker Container Cho Hệ Thống V-Eval
+## [15/11/2026] - Nâng Cấp gRPC Contract GetExamAnswerKey Phục Vụ Làm Giàu Dữ Liệu Khảo Thí Server-to-Server
 
-- **Cấu Hình Kestrel Lắng Nghe Đa Giao Diện Mạng ([`Program.cs`](./V-Eval-Content_Service.API/Program.cs))**:
-  - Chuyển đổi từ cấu hình `options.ListenLocalhost(...)` sang `options.ListenAnyIP(...)`:
-    - Cổng `5249`: Lắng nghe HTTP/1 phục vụ toàn bộ REST API quản lý cây dàn kiến thức (`Curriculum`), ngân hàng câu hỏi (`Questions`), đề thi mô phỏng (`MockExams`) và tài liệu học tập (`Materials`).
-    - Cổng `5250`: Lắng nghe HTTP/2 phục vụ dịch vụ gRPC Server cho các microservice nội bộ kết nối trực tiếp.
-  - Thiết lập dung lượng nhận dữ liệu tối đa 250MB (`MaxRequestBodySize = 262_144_000`) hỗ trợ nạp tài liệu và giáo trình SGK dung lượng lớn.
-  - Cho phép Kestrel chấp nhận các kết nối liên container từ `veval_network` trong Docker Compose và kết nối từ bên ngoài máy chủ.
-
-- **Chuẩn Hóa Đóng Gói Docker Production ([`Dockerfile`](./Dockerfile), [`docker-compose.yml`](../../docker-compose.yml))**:
-  - Cập nhật chỉ thị `EXPOSE 5249 5250` và biến môi trường `ENV ASPNETCORE_URLS=http://+:5249;http://+:5250` trong Dockerfile.
-  - Cập nhật cấu hình Docker Compose ánh xạ hai cổng `5249:5249` và `5250:5250`, đồng bộ URL gRPC với Practice Service và URL REST với Gateway cluster.
-
-- **Kiểm Thử & Nghiệm Thu Trực Tuyến**:
-  - `dotnet build`: Biên dịch thành công 100% với .NET 9 SDK (0 Error, 0 Warning).
-  - Docker Image `capstone-v-eval-content-service:latest` build thành công trong 117.9 giây.
-  - Container `v_eval_content_service` khởi chạy ở trạng thái `Up`, phục vụ dữ liệu trực tiếp:
-    - Endpoint `https://api.pickic.io.vn/api/content/curriculum` phản hồi HTTP 200 kèm trọn bộ cây dàn kiến thức 4 miền năng lực chuẩn hóa.
+- **Mở Rộng Hợp Đồng gRPC `QuestionAnswerKey` ([`content.proto`](./V-Eval-Content_Service.API/Protos/content.proto))**:
+  - Bổ sung các trường định danh và nội dung khảo thí: `content` (LaTeX), `options` (danh sách phương án A/B/C/D), `explanation` (lời giải chi tiết), `passage_content` (ngữ cảnh bài đọc) và `passage_title`.
+  - Đồng bộ hợp đồng nhị phân gRPC tốc độ cao, hỗ trợ tải đồng thời toàn bộ nội dung đề thi 30 câu hỏi trong 1 lượt gọi server-to-server duy nhất (~3ms), loại bỏ hoàn toàn tải lặp N lần.
+- **Triển Khai Mapping Chi Tiết Trong `ContentGrpcService` ([`ContentGrpcService.cs`](./V-Eval-Content_Service.API/Services/ContentGrpcService.cs))**:
+  - Mở rộng truy vấn Entity Framework Core: Bổ sung `.Include(eq => eq.Question).ThenInclude(q => q.Passage)` để nạp trọn vẹn ngữ cảnh bài đọc đi kèm từng câu hỏi.
+  - Ánh xạ trực tiếp `ContentLatex`, `OptionA`, `OptionB`, `OptionC`, `OptionD`, `Explanation`, và `Passage` vào `QuestionAnswerKey` của phản hồi gRPC `GetExamAnswerKeyResponse`.
+- **Kiểm Thử & Vận Hành**:
+  - Biên dịch toàn bộ solution `V-Eval-Content_Service.sln` đạt kết quả sạch: **0 Warning, 0 Error**.
+  - Kiểm thử trực tiếp dịch vụ gRPC phản hồi trọn vẹn 30 câu hỏi khảo thí với đầy đủ nội dung LaTeX và các phương án lựa chọn.

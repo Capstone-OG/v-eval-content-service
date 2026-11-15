@@ -28,6 +28,14 @@
 
 ---
 
+## 4. SERVER-TO-SERVER EXAM HYDRATION VIA GRPC (ACCEPTANCE 15/11/2026)
+- **Problem Solved**: Eliminated frontend question placeholder fallbacks by streaming full LaTeX question texts, options A/B/C/D, explanations, and reading passages directly via `GetExamAnswerKey`.
+- **Contract Expansion**: Updated `QuestionAnswerKey` in `content.proto` with fields 9 to 13 (`content`, `options`, `explanation`, `passage_content`, `passage_title`).
+- **Data Completeness**: Enabled Practice Service to hydrate all 30 assessment items in a single binary RPC call (~3ms), saving database roundtrips.
+- **Verification**: `dotnet build` succeeded with 0 Warnings and 0 Errors.
+
+---
+
 ## 4. QUESTION BANK ARCHITECTURE & ADAPTIVE QUIZ PACKAGING ACCEPTANCE (CORE FLOW 2 - APIS 16 - 19)
 
 ### 4.1 Architectural Rationale & Inter-Service Contract

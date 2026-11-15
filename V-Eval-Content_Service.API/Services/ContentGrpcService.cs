@@ -82,6 +82,8 @@ public class ContentGrpcService : ContentService.ContentServiceBase
             .Include(eq => eq.Question)
                 .ThenInclude(q => q.Skill)
                     .ThenInclude(s => s.Domain)
+            .Include(eq => eq.Question)
+                .ThenInclude(q => q.Passage)
             .Where(eq => eq.ExamId == examId)
             .OrderBy(eq => eq.QuestionOrder)
             .ToListAsync(context.CancellationToken);
@@ -98,7 +100,7 @@ public class ContentGrpcService : ContentService.ContentServiceBase
 
         foreach (var eq in examQuestions)
         {
-            response.AnswerKeys.Add(new QuestionAnswerKey
+            var key = new QuestionAnswerKey
             {
                 QuestionId = eq.QuestionId.ToString(),
                 QuestionOrder = eq.QuestionOrder,
@@ -107,8 +109,19 @@ public class ContentGrpcService : ContentService.ContentServiceBase
                 DifficultyLevel = eq.Question.DifficultyLevel,
                 SkillName = eq.Question.Skill?.Name ?? string.Empty,
                 DomainId = eq.Question.Skill?.DomainId.ToString() ?? string.Empty,
-                DomainName = eq.Question.Skill?.Domain?.Name ?? string.Empty
-            });
+                DomainName = eq.Question.Skill?.Domain?.Name ?? string.Empty,
+                Content = eq.Question.ContentLatex ?? string.Empty,
+                Explanation = eq.Question.Explanation ?? string.Empty,
+                PassageContent = eq.Question.Passage?.Content ?? string.Empty,
+                PassageTitle = eq.Question.Passage?.Title ?? string.Empty
+            };
+
+            if (!string.IsNullOrEmpty(eq.Question.OptionA)) key.Options.Add(eq.Question.OptionA);
+            if (!string.IsNullOrEmpty(eq.Question.OptionB)) key.Options.Add(eq.Question.OptionB);
+            if (!string.IsNullOrEmpty(eq.Question.OptionC)) key.Options.Add(eq.Question.OptionC);
+            if (!string.IsNullOrEmpty(eq.Question.OptionD)) key.Options.Add(eq.Question.OptionD);
+
+            response.AnswerKeys.Add(key);
         }
 
         _logger.LogInformation("Delivered answer keys for exam {ExamId} ({Count} questions)", examId, examQuestions.Count);
