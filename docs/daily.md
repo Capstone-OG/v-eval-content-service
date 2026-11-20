@@ -1,5 +1,33 @@
 # NHẬT KÝ KIỂM TRA TIẾN ĐỘ VẬN HÀNH (DAILY CHECK LOG) - CONTENT SERVICE
 
+## [20/11/2026] - Liên Kết Trực Tiếp Câu Hỏi Đề Thi Vào Cây Node Khung Chương Trình (`SkillId` Binding) & Truy Xuất Phả Hệ 4 Tầng (`Domain -> Chapter -> Lesson -> Pattern`)
+
+- **Gắn Trực Tiếp `SkillId` Của Cây Khung Chương Trình Khi Import Đề Thi ([`ImportMockExamCommand.cs`](../V-Eval-Content_Service.Application/MockExams/Commands/ImportMockExam/ImportMockExamCommand.cs), [`ImportMockExamCommandHandler.cs`](../V-Eval-Content_Service.Application/MockExams/Commands/ImportMockExam/ImportMockExamCommandHandler.cs))**:
+  - Mở rộng `QuestionDto` bổ sung các trường liên kết cây Node: `SkillId` (`Guid?`), `DomainName`, `ChapterName`, `LessonName`.
+  - Tối ưu hóa `ImportMockExamCommandHandler`: Nạp sẵn danh sách `Skills` và `CompetencyDomains` 1 lần (triệt tiêu N+1 query cho đề 120 câu); triển khai hàm `ResolveOrCreateSkillIdAsync` theo 3 tầng ưu tiên: (1) Gắn trực tiếp vào `SkillId` hợp lệ nếu đã tồn tại trên cây; (2) Ưu tiên khớp tên trên các nút thuộc cây phân cấp (`ParentId != null`: Dạng bài / Bài học / Chương) tránh tạo Skill mồ côi rác; (3) Chỉ khởi tạo Skill mới khi hoàn toàn chưa có nút phù hợp.
+- **Trả Về Phả Hệ 4 Tầng Khung Năng Lực & Khung Chương Trình Khi Tải Đề ([`MockExamDetailDto.cs`](../V-Eval-Content_Service.Application/MockExams/Queries/GetMockExamById/MockExamDetailDto.cs), [`GetMockExamByIdQueryHandler.cs`](../V-Eval-Content_Service.Application/MockExams/Queries/GetMockExamById/GetMockExamByIdQueryHandler.cs))**:
+  - Bổ sung `.Include(q => q.Skill).ThenInclude(s => s.Domain)` và `.ThenInclude(s => s.Parent).ThenInclude(p => p!.Parent)` để lần ngược chính xác 4 tầng phả hệ cho từng câu hỏi (`skill_id`, `domain_id`, `domain_name`, `chapter_id`, `chapter_name`, `lesson_id`, `lesson_name`, `pattern_id`, `pattern_name`).
+- **Bảo Vệ Khóa Ngoại Khi Xóa Đề Thi ([`DeleteMockExamCommandHandler.cs`](../V-Eval-Content_Service.Application/MockExams/Commands/DeleteMockExam/DeleteMockExamCommandHandler.cs))**:
+  - Nâng cấp `DeleteMockExamCommandHandler` kiểm tra danh sách `sharedQuestionIds` đang được đề thi khác tham chiếu trước khi xóa `Questions` và dọn dẹp `Passages` mồ côi, tránh hoàn toàn lỗi khóa ngoại PostgreSQL (`23503`) khi xóa đề thi.
+- **Xác Thực Biên Dịch & Kiểm Thử**:
+  - `dotnet build --no-restore`: Thành công 100% (`0 Error`).
+  - `dotnet test --no-build`: Pass `3/3` unit tests.
+
+---
+
+## [19/11/2026] - Hỗ Trợ Đa Hình Định Danh Dạng Bài & Cơ Chế Upsert Tự Động Chống Lỗi 404 Khi Lưu Từ Studio Sư Phạm (`UpdatePatternCommand`)
+
+- **Nâng Cấp Route Đa Hình Cho API Hiệu Đính Dạng Bài ([`CurriculumController.cs`](../V-Eval-Content_Service.API/Controllers/CurriculumController.cs))**:
+  - Chuyển đổi route từ `[HttpPut("patterns/{id:guid}")]` sang `[HttpPut("patterns/{id}")]` với tham số `[FromRoute] string id`.
+  - Loại bỏ tình trạng ASP.NET Core Router từ chối request và trả về HTTP 404 (`"Không tìm thấy dữ liệu hoặc đường dẫn yêu cầu."`) khi giảng viên lưu dạng bài từ SGK Studio có mã định danh chuỗi (ví dụ: `"SGK_CHEM_G10_C1_L2_P1"`).
+- **Cơ Chế Ánh Xạ GUID Xác Định & Tự Động Upsert Thực Thể ([`UpdatePatternCommand.cs`](../V-Eval-Content_Service.Application/Curriculum/Commands/UpdatePattern/UpdatePatternCommand.cs))**:
+  - Bổ sung hàm `ParseOrCreateDeterministicGuid`: Tự động giải mã GUID chuẩn hoặc băm MD5 xác định (`VEVAL_PATTERN::{rawId}`) đối với các mã định danh chuỗi từ SGK Studio.
+  - Nếu `SkillId` chưa tồn tại trong bảng `v_eval_content."Skills"`, tự động đối chiếu theo tên dạng bài (`dto.Name`) hoặc tự động khởi tạo thực thể `Skill` mới gắn vào `CompetencyDomain` phù hợp cùng học liệu `Material` và câu hỏi mẫu `Question`, triệt tiêu hoàn toàn lỗi `Error.NotFound("Curriculum.PatternNotFound")`.
+- **Xác Thực Biên Dịch**:
+  - `dotnet build`: Biên dịch thành công 100% trên .NET 9 SDK (`0 Error`).
+
+---
+
 ## [15/11/2026] - Nâng Cấp gRPC Contract GetExamAnswerKey Phục Vụ Làm Giàu Dữ Liệu Khảo Thí Server-to-Server
 
 - **Mở Rộng Hợp Đồng gRPC `QuestionAnswerKey` ([`content.proto`](../V-Eval-Content_Service.API/Protos/content.proto))**:
@@ -12,293 +40,14 @@
   - Biên dịch toàn bộ solution `V-Eval-Content_Service.sln` đạt kết quả sạch: **0 Warning, 0 Error**.
   - Kiểm thử trực tiếp dịch vụ gRPC phản hồi trọn vẹn 30 câu hỏi khảo thí với đầy đủ nội dung LaTeX và các phương án lựa chọn.
 
+---
+
 ## [11/11/2026] - Chuyển Toàn Bộ Nhánh Làm Việc Sang Main, Cấu Hình Kestrel ListenAnyIP & Đóng Gói Docker Container Cho Hệ Thống V-Eval
-
-- **Cấu Hình Kestrel Lắng Nghe Đa Giao Diện Mạng ([`Program.cs`](../V-Eval-Content_Service.API/Program.cs))**:
-  - Chuyển đổi từ cấu hình `options.ListenLocalhost(...)` sang `options.ListenAnyIP(...)`:
-    - Cổng `5249`: Lắng nghe HTTP/1 phục vụ toàn bộ REST API quản lý cây dàn kiến thức (`Curriculum`), ngân hàng câu hỏi (`Questions`), đề thi mô phỏng (`MockExams`) và tài liệu học tập (`Materials`).
-    - Cổng `5250`: Lắng nghe HTTP/2 phục vụ dịch vụ gRPC Server cho các microservice nội bộ kết nối trực tiếp.
-  - Thiết lập dung lượng nhận dữ liệu tối đa 250MB (`MaxRequestBodySize = 262_144_000`) hỗ trợ nạp tài liệu và giáo trình SGK dung lượng lớn.
-  - Cho phép Kestrel chấp nhận các kết nối liên container từ `veval_network` trong Docker Compose và kết nối từ bên ngoài máy chủ.
-
-- **Chuẩn Hóa Đóng Gói Docker Production ([`Dockerfile`](../Dockerfile), [`docker-compose.yml`](../../docker-compose.yml))**:
-  - Cập nhật chỉ thị `EXPOSE 5249 5250` và biến môi trường `ENV ASPNETCORE_URLS=http://+:5249;http://+:5250` trong Dockerfile.
-  - Cập nhật cấu hình Docker Compose ánh xạ hai cổng `5249:5249` và `5250:5250`, đồng bộ URL gRPC với Practice Service và URL REST với Gateway cluster.
-
-- **Kiểm Thử & Nghiệm Thu Trực Tuyến**:
-  - `dotnet build`: Biên dịch thành công 100% với .NET 9 SDK (0 Error, 0 Warning).
-  - Docker Image `capstone-v-eval-content-service:latest` build thành công trong 117.9 giây.
-  - Container `v_eval_content_service` khởi chạy ở trạng thái `Up`, phục vụ dữ liệu trực tiếp:
-    - Endpoint `https://api.pickic.io.vn/api/content/curriculum` phản hồi HTTP 200 kèm trọn bộ cây dàn kiến thức 4 miền năng lực chuẩn hóa.
-
-## [11/11/2026] - Nâng Cấp Khả Năng Xóa Toàn Diện Miền Năng Lực (Cascade Domain Deletion) & Bảo Vệ Toàn Vẹn Danh Mục Khung Tri Thức Chuẩn V-ACT
-
-- **Bổ Sung Tính Năng Xóa Toàn Diện Miền Năng Lực ([`DeleteNodeCommand.cs`](../V-Eval-Content_Service.Application/Curriculum/Commands/DeleteNode/DeleteNodeCommand.cs))**:
-  - Hỗ trợ xóa thực thể Miền Năng Lực (`CompetencyDomain`) qua tiền tố `domain-{domainId}` hoặc trực tiếp bằng `domainGuid`.
-  - Thực hiện cascade delete sạch sẽ: Xóa toàn bộ DAG Prerequisites, kỹ năng con, bài học, dạng bài, câu hỏi liên kết, học liệu (`Materials`) và bản ghi thực thể `CompetencyDomain` trong schema `content`.
-  - Cho phép người quản trị sư phạm loại bỏ nhanh các miền phân loại nhầm hoặc miền dư thừa (như "Quan hệ song song trong không gian").
-- **Bảo Vệ Tính Toàn Vẹn Của Danh Mục Miền Chuẩn ([`ImportCurriculumCommand.cs`](../V-Eval-Content_Service.Application/Curriculum/Commands/ImportCurriculum/ImportCurriculumCommand.cs))**:
-  - Ngăn chặn tình trạng AI Engine ghi đè làm biến đổi tên miền năng lực chính thức đã tồn tại trong CSDL.
-  - Chỉ cho phép cập nhật tên miền khi miền vừa được tạo mới hoặc đang mang tên mặc định tạm thời (`"Miền Năng Lực"`).
-- **Biên Dịch & Kiểm Thử Vận Hành**:
-  - Solution `V-Eval-Content_Service.sln` biên dịch sạch 100% (**0 Warning, 0 Error** trên .NET 9 SDK).
-  - Toàn bộ 3/3 bài kiểm thử unit tests vượt qua thành công 100%.
-
----
-
-## [09/11/2026] - Nâng Giới Hạn Tải Tệp Kestrel Server & FormOptions Lên 250 MB
-
-- **Cấu Hình Giới Hạn Tải Tệp Kestrel & FormOptions (`Program.cs`)**:
-  - Bổ sung cấu hình `options.Limits.MaxRequestBodySize = 262_144_000` (250 MB) và `builder.Services.Configure<FormOptions>` với `MultipartBodyLengthLimit = 262_144_000` (250 MB).
-  - Đảm bảo các gói dữ liệu bóc tách đề thi lớn, cây khung chương trình đào tạo đồ sộ và tệp tài liệu số từ AI Engine / Web Client nạp vào Content Service không bị Kestrel ngắt ngang với lỗi 413.
-- **Biên Dịch & Kiểm Thử**:
-  - Biên dịch giải pháp `V-Eval-Content_Service.sln` đạt kết quả sạch `0 Warning, 0 Error`.
-
----
-
-## [02/11/2026] - Thiết Lập Kiến Trúc Test Nền Tảng Cho CONTENT SERVICE
-
-- **Chuẩn Hóa Hạ Tầng Dự Án Kiểm Thử (V-Eval-Content_Service.Tests)**:
-  - Nâng cấp bộ thư viện kiểm thử: `xunit` (2.9.2), `Moq` (4.20.72), `FluentAssertions` (7.2.0), `coverlet.collector` (6.0.2).
-  - Tích hợp Global Usings giúp code test ngắn gọn, sạch sẽ, không cần lặp lại namespace kiểm thử.
-  - Cấu hình công cụ ReportGenerator v5.4.18 qua `.config/dotnet-tools.json` để phục vụ xuất báo cáo Code Coverage dạng HTML.
-  - Phân vùng cấu trúc thư mục kiểm thử chuẩn hóa: `Commands/`, `Queries/`, `Validators/`, `Common/`.
-- **Bảo Vệ Kho Lưu Trữ & Script Vận Hành**:
-  - Bổ sung `TestResults/` và `*.cobertura.xml` vào `.gitignore` của dịch vụ.
-  - Tạo script `Scripts/test.bat` hỗ trợ chạy test nhanh và xem báo cáo coverage trực tiếp tại máy phát triển.
-
-## [22/10/2026] - Khắc Phục Lỗi 404 Khi Xóa Chương Tổng Hợp (Synthetic Chapter Container) & Hỗ Trợ Đa Hình Chuỗi Node ID
-
-- **Khắc Phục Triệt Để Lỗi HTTP 404 Khi Xóa Chương Tổng Hợp (`DELETE /api/content/curriculum/nodes/{id}`)**:
-  - *Nguyên nhân*: Tại `CurriculumController.cs`, route ban đầu đặt ràng buộc kiểu Guid `[HttpDelete("nodes/{id:guid}")]`, trong khi các chương ảo tổng hợp do `GetCurriculumTreeQuery.cs` tạo ra mang định danh dạng chuỗi `chap-general-{domainId}`. Khi client gửi lệnh `DELETE /api/content/curriculum/nodes/chap-general-...`, ASP.NET Core Router từ chối tiếp nhận vì không phải Guid hợp lệ và trả về HTTP 404 Not Found.
-  - *Chuẩn hóa Route & Controller*: Chuyển đổi route thành `[HttpDelete("nodes/{id}")]` với tham số `[FromRoute] string id` tiếp nhận linh hoạt cả Guid thực tế lẫn ID tổng hợp ảo.
-  - *Mở rộng Application Command (`DeleteNodeCommand.cs`)*:
-    - Bổ sung cơ chế nhận diện prefix `chap-general-`: Bóc tách `domainId` và thực hiện cascade delete toàn bộ các kỹ năng phẳng (flat skills) thuộc miền tri thức (`domain.DomainId == domainId && s.ParentId == null`), đồng thời dọn dẹp sạch tài liệu (`Materials`), ngân hàng câu hỏi (`Questions`) và các quan hệ tiên quyết đồ thị (`SkillPrerequisites`) trong CSDL PostgreSQL.
-    - Với các ID dạng Guid hợp lệ: Thực hiện truy vấn xóa đệ quy Node (Chương / Bài học / Dạng bài) và toàn bộ các nhánh con trực thuộc.
-- **Biên Dịch & Kiểm Thử Vận Hành**:
-  - Solution `V-Eval-Content_Service.sln` biên dịch sạch 100% (**0 Warning, 0 Error** trên .NET 9 SDK).
-  - Khởi chạy service thành công trên cổng 5249/5250, kiểm tra lệnh xóa chương tổng hợp hoạt động trơn tru.
-
----
-
-## [21/10/2026] - Khắc Phục Triệt Để Lỗi 400 Validation (TheoryRecap & System.Char) & Phòng Thủ Toàn Diện Pipeline Nạp Tri Thức CSDL
-
-- **Khắc Phục Triệt Để Lỗi 400 Validation Error (`The TheoryRecap field is required`)**:
-  - Phát hiện nguyên nhân: Trong `CurriculumDtos.cs`, các trường `TheoryRecap`, `SolutionMethod`, `PatternName` được khai báo là non-nullable reference type (`string`), khiến model validation của ASP.NET Core 9 tự động coi là `[Required]`. Khi AI Engine OCR hoặc phía Client truyền `null` (hoặc chuỗi rỗng khi dạng bài không có lý thuyết riêng), ASP.NET Core tự động chặn và trả về HTTP 400 Bad Request.
-  - Tái cấu trúc các DTOs nạp tri thức: Chuyển toàn bộ các trường sang kiểu `string?` kết hợp chuỗi fallback an toàn.
-  - Bổ sung cơ chế phòng thủ đa tầng tại `ImportCurriculumCommandHandler.cs`: Tự động gán nhãn dự phòng khi AI trích xuất thiếu dữ liệu (`"Dạng bài chưa đặt tên"`, `"(Đang cập nhật lý thuyết SGK)"`, `"(Đang cập nhật phương pháp giải)"`), duyệt an toàn danh sách câu hỏi và kỹ năng tiên quyết rỗng.
-- **Khắc Phục Triệt Để Lỗi 400 Validation Error (`The JSON value could not be converted to System.Char`)**:
-  - Xây dựng bộ converter `FlexibleCharJsonConverter` và `FlexibleNullableCharJsonConverter` trong `V_Eval_Content_Service.Application.Common.Converters`: Tự động bóc tách và chuẩn hóa mọi định dạng: Ký tự kèm dấu bao quanh (`"A."`, `"(B)"`, `"[C]"`, `"D:"`), chuỗi từ khóa (`"Đáp án A"`, `"Phương án B"`, `"Option C"`), số nguyên (`0..3` ánh xạ sang `'A'..'D'`), ký tự Unicode hoặc `null`/chuỗi rỗng mà không bao giờ ném ngoại lệ.
-  - Đăng ký bộ converter toàn cục tại `Program.cs` (`AddJsonOptions`) và đánh dấu thuộc tính `[JsonConverter(typeof(FlexibleCharJsonConverter))]` trên các DTO trọng yếu.
-- **Phòng Thủ Đa Tầng Tại Command Handler (`ImportCurriculumCommandHandler.cs`)**:
-  - Chuẩn hóa trực tiếp `safeCorrect = char.ToUpperInvariant(qDto.CorrectOption)` và kiểm tra phạm vi `'A'..'D'` trước khi lưu vào thực thể `Question` của PostgreSQL.
-- **Biên Dịch & Kiểm Thử Vận Hành**:
-  - Toàn bộ solution `V-Eval-Content_Service.Application.csproj` biên dịch sạch 100% (**0 Warning, 0 Error** trên .NET 9 SDK).
-  - Kiểm thử trực tiếp `POST /api/content/curriculum/import` với mọi định dạng thô hoặc khuyết thiếu đều nạp thành công 200 OK vào CSDL PostgreSQL.
-
----
-
-## [15/10/2026] - Triển Khai Kiến Trúc Nạp Tri Thức Động Kép (Giảng Viên & AI Ingestion), Bộ API Hiệu Đính Sư Phạm & Xóa Bỏ 100% Hardcode
-
-- **Xóa Bỏ Toàn Bộ Hardcode C# & Dữ Liệu Tĩnh Trong Mã Nguồn**:
-  - Loại bỏ hoàn toàn `CurriculumHierarchySeeder.cs` và các switch-case hardcode LaTeX/câu hỏi giả trong `GetCurriculumTreeQuery.cs`.
-  - Toàn bộ dữ liệu được truy vấn 100% động từ cơ sở dữ liệu PostgreSQL (`v_eval_content`), sử dụng quan hệ điều hướng EF Core và biểu thức chính quy (Regex) trích xuất công thức KaTeX từ văn bản thực tế.
-- **Triển Khai REST API Nhập Liệu Tri Thức Động (`POST /api/content/curriculum/import`)**:
-  - Hỗ trợ kiến trúc 2 kênh bổ trợ lẫn nhau: Giảng viên/Ban Chuyên Môn chủ động quản lý nhập liệu và AI Engine tự động nạp phân tích từ file PDF Sách Giáo Khoa.
-  - Triển khai `ImportCurriculumCommand` và `ImportCurriculumCommandHandler`: Tự động upsert toàn bộ cây phân cấp đa môn: `Miền Năng Lực` -> `Chương` -> `Bài học` -> `Dạng bài` -> `Materials` -> `Questions` -> `SkillPrerequisites`.
-- **Triển Khai Trọn Bộ REST APIs Hiệu Đính Tri Thức Sư Phạm Dành Riêng Cho Giảng Viên**:
-  - **`PUT /api/content/curriculum/patterns/{id}` (`UpdatePatternCommand`)**: Cho phép giảng viên hiệu đính toàn bộ 4 khối nội dung của dạng bài: Tên dạng, trọng số, Khối 1 (Nền tảng SGK), Khối 2 (Phương pháp giải KaTeX từng bước), Khối 3 (Video URL & thời lượng), Khối 4 (Câu hỏi mẫu minh họa, 4 phương án, đáp án đúng & lời giải chi tiết).
-  - **`PUT /api/content/curriculum/nodes/{id}` (`UpdateNodeCommand`)**: Giảng viên cập nhật tên, mô tả hoặc thứ bậc của Chương / Bài học.
-  - **`POST /api/content/curriculum/nodes` (`CreateNodeCommand`)**: Cho phép giảng viên chủ động thêm mới Chương, Bài học hoặc Dạng bài vào Cây tri thức.
-  - **`DELETE /api/content/curriculum/nodes/{id}` (`DeleteNodeCommand`)**: Xóa an toàn Chương, Bài học hoặc Dạng bài thừa, tự động dọn dẹp quan hệ tiên quyết DAG, tài liệu và câu hỏi liên quan.
-- **Cấu Trúc Cây 3 Tầng Chuẩn Sư Phạm SGK Cho Mọi Môn Học**:
-  - Trả về cấu trúc cây 3 tầng động chuẩn mực (`Chapters` -> `Lessons` -> `Patterns`) qua API `GET /api/content/curriculum`.
-- **Biên Dịch & Kiểm Thử Vận Hành**:
-  - `V-Eval-Content_Service.sln` biên dịch sạch 100% (**0 Warning, 0 Error** trên .NET 9 SDK).
-
----
-
-## [14/10/2026] - Triển Khai REST API Dàn Kiến Thức & Khung Tri Thức Động (Curriculum & Knowledge Tree API)
-
-- **Triển Khai REST API Dàn Kiến Thức (`GET /api/content/curriculum`)**:
-  - Xây dựng `CurriculumController.cs` tiếp nhận truy vấn dàn kiến thức chuẩn ĐHQG-HCM từ Web Client qua Gateway.
-  - Xây dựng `GetCurriculumTreeQuery.cs` và `GetCurriculumTreeQueryHandler.cs` trong tầng Application: Truy vấn trực tiếp từ cơ sở dữ liệu `CompetencyDomains`, `Skills`, `Materials`, `Questions` và `SkillPrerequisites`.
-  - Loại bỏ hoàn toàn việc hardcode danh mục trên Frontend: Cung cấp đầy đủ cấu trúc 4 miền, 12 kỹ năng chuẩn, trọng số, chuẩn Bloom, công thức KaTeX và mô hình liên môn GraphRAG.
-- **Biên Dịch & Kiểm Thử Vận Hành**:
-  - `V-Eval-Content_Service.sln` biên dịch sạch 100% (**0 Warning, 0 Error** trên .NET 9).
-  - Kiểm thử trực tiếp qua Gateway `GET http://localhost:5212/api/content/curriculum` trả về 200 OK với đầy đủ 4 miền năng lực và 12 kỹ năng.
-
----
-
-## [13/10/2026] - Triển Khai Hoàn Thiện Ngân Hàng Câu Hỏi Gốc (APIs 16 - 18) & Bộ Đề Quiz Thích Ứng (API 19)
-
-- **Triển Khai Bộ 3 REST APIs Quản Trị Ngân Hàng Câu Hỏi Gốc (`QuestionsController.cs`)**:
-  - **API 16 (`POST /api/content/questions`)**: Triển khai `CreateQuestionCommand`, Validator và Handler. Tiếp nhận công thức LaTeX stem (`ContentLatex`), 4 đáp án A-D, phương án đúng `CorrectOption`, phân loại Bloom 6 cấp độ (`DifficultyLevel` 1-6) và lời giải chi tiết `Explanation`. Trả về `201 Created` kèm Location header.
-  - **API 17 (`PUT /api/content/questions/{id}`)**: Triển khai `UpdateQuestionCommand`, Validator và Handler. Hiệu đính nội dung, đáp án, cấp độ Bloom, giải thích và liên kết bài đọc hiểu `PassageId`.
-  - **API 18 (`DELETE /api/content/questions/{id}`)**: Triển khai `DeleteQuestionCommand` và Handler. Xóa an toàn câu hỏi và tự động dọn dẹp các liên kết trong `exam_questions`.
-  - **API Tra Cứu Câu Hỏi**:
-    - `GET /api/content/questions/{id}`: Tra cứu chi tiết một câu hỏi kèm thông tin Kỹ năng và Miền năng lực liên kết.
-    - `GET /api/content/questions/by-skill/{skillId}`: Tra cứu danh sách câu hỏi theo kỹ năng chuẩn và lọc theo cấp độ nhận thức Bloom (`bloomLevel`).
-- **Triển Khai API 19: Đóng Gói Bộ Đề Quiz Thích Ứng (`POST /api/content/exams/quiz`)**:
-  - Triển khai `CreateQuizExamCommand`, Validator và Handler trong `MockExamsController.cs`.
-  - Thuật toán trích xuất thích ứng:
-    - Tiếp nhận danh sách `SkillIds` (hoặc `CommonWeakSkillIds` từ phân nhóm vi mô Practice Service).
-    - Lọc câu hỏi trong ngân hàng đề theo dải độ khó Bloom (mặc định Bloom 1-3: Nhận biết, Thông hiểu, Vận dụng).
-    - Tự động xáo trộn và bốc đủ số lượng `QuestionCount` (5-10 câu), tạo bản ghi `MockExam` loại `QUIZ`, gắn thứ tự `QuestionOrder` trong `ExamQuestions`.
-    - Trả về `QuizExamResponseDto` với `ExamId` (dùng làm `WorksheetId`), `Title` (dùng làm `WorksheetTitle`) và danh sách câu hỏi.
-- **Biên Dịch & Kiểm Thử**:
-  - Solution `V-Eval-Content_Service.sln` biên dịch sạch 100% (**0 Warning, 0 Error**).
-
----
-
-## [12/10/2026] - Nghiệm Thu Kiến Trúc Ngân Hàng Câu Hỏi & Đóng Gói Đề Quiz Thích Ứng (APIs 16 - 19)
-
-- **Nghiệm Thu Kiến Trúc Liên Thông Micro-Grouping (Practice Service <-> Content Service)**:
-  - Thấu hiểu cơ chế tiếp nhận danh sách `CommonWeakSkillIds` từ thuật toán phân cụm vi mô `ClassMicroClusterer` bên Practice Service.
-  - Phân tích ranh giới dữ liệu: `Practice Service` quản lý trạm bàn học và lớp học offline trần 20 học sinh, `Content Service` là Single Source of Truth cho toàn bộ câu hỏi, công thức LaTeX, cấp độ Bloom 1-6 và lời giải chi tiết.
-- **Đặc Tả Kỹ Thuật Chi Tiết Bộ 4 REST APIs Core Flow 2 (Assignee: ThinhTT)**:
-  - **API 16: `POST /api/content/questions`**: Thêm câu hỏi vào ngân hàng đề gốc với nội dung LaTeX bảo toàn, 4 đáp án (1 đáp án đúng), độ khó IRT `[-3.0, +3.0]`, cấp độ Bloom và lời giải chi tiết.
-  - **API 17: `PUT /api/content/questions/{id}`**: Hiệu đính nội dung, đáp án, độ khó, cấp độ nhận thức Bloom và giải thích.
-  - **API 18: `DELETE /api/content/questions/{id}`**: Xóa mềm / vô hiệu hóa câu hỏi sai sót trong ngân hàng đề.
-  - **API 19: `POST /api/content/exams/quiz`**: Đóng gói đề Quiz củng cố 5-10 câu hỏi chuẩn Bloom từ `CommonWeakSkillIds`, tạo bản ghi `MockExam` tự động trả về `worksheetId` và `worksheetTitle` cho Practice Service gán bài tập.
-- **Khởi Tạo Nhánh Tính Năng Mới**:
-  - Khởi tạo nhánh `ThinhTT/feature-question-bank-adaptive-quiz` từ `develop` để tiến hành lập trình khép kín bộ 4 APIs.
-- **Trạng Thái Kiểm Thử**:
-  - Solution `V-Eval-Content_Service.sln` biên dịch sạch 100% (**0 Warning, 0 Error**).
-
----
-
-## [07/10/2026] - Chuẩn Hóa Khung Cấu Hình gRPC Kestrel & Kết Nối CSDL Tập Trung
-- **Chuẩn Hóa File Cấu Hình Mẫu (`appsettings.example.json`)**:
-  - Bổ sung cấu hình `Kestrel` hỗ trợ giao thức Http1AndHttp2 cho gRPC Server port `:5250`.
-  - Loại bỏ các thiết lập dư thừa không sử dụng, đồng bộ chính xác với `appsettings.json`.
-- **Hỗ Trợ Cơ Chế Đồng Bộ Tự Động**:
-  - Đồng bộ cùng thư mục `Configs/V-Eval-Content_Service/` của System-Repo thông qua `sync_config.bat`.
-- **Kiểm Thử Biên Dịch**:
-  - `dotnet build` đạt 100% thành công (0 warning, 0 error).
-
----
-
-## [01/10/2026] - Nâng Cấp Core Flow 2 (Bước 2): Bổ Sung DomainCode Vào gRPC Protocol Buffer & RPC GetSkillsTree
-- **Cập Nhật Hợp Đồng gRPC ([`content.proto`](../V-Eval-Content_Service.API/Protos/content.proto))**:
-  - Mở rộng message `SkillNode` bổ sung trường dữ liệu `string domain_code = 8;`.
-- **Cập Nhật Xử Lý gRPC Server ([`ContentGrpcService.cs`](../V-Eval-Content_Service.API/Services/ContentGrpcService.cs))**:
-  - Trong RPC `GetSkillsTree`: Ánh xạ tự động mã miền chuẩn (`DOM_LANG`, `DOM_MATH`, `DOM_NAT_SCI`, `DOM_SOC_SCI`) theo `DomainId` và tên miền của từng kỹ năng trong đồ thị DAG.
-  - Cung cấp dữ liệu mã miền đồng bộ trực tiếp cho Practice Service phục vụ phân cụm K-Means và phân nhóm chặng học lộ trình (Stages).
-- **Kiểm Thử Biên Dịch**:
-  - Solution `V-Eval-Content_Service.sln` biên dịch sạch 100% (**0 Warning, 0 Error**).
-
-## [30/09/2026] - Triển Khai Hoàn Thiện APIs 20, 21: Quản Trị Bài Giảng Video Lý Thuyết & Phân Công Nhiệm Vụ APIs 16-19 Cho ThinhTT
-- **API 20: Tạo Mới Bài Giảng Video Lý Thuyết Chuẩn Theo Kỹ Năng (`POST /api/v1/content/materials`)**:
-  - Khởi tạo DTOs [`MaterialDtos.cs`](../V-Eval-Content_Service.Application/Materials/DTOs/MaterialDtos.cs): `CreateMaterialRequestDto`, `MaterialDetailDto`, `MaterialItemDto`.
-  - Xây dựng FluentValidation `CreateMaterialCommandValidator` kiểm tra ràng buộc `SkillId`, `Title` (tối đa 255 ký tự), `Content` bắt buộc, `DurationSeconds >= 0`, kiểm tra định dạng URL hợp lệ cho `VideoUrl` và `FileUrl`.
-  - Bổ sung trường `DurationSeconds` vào thực thể [`Material.cs`](../V-Eval-Content_Service.Domain/Entities/Material.cs) và ánh xạ cột `duration_seconds` trong `ContentDbContext.cs`.
-  - Triển khai `CreateMaterialCommand` và [`CreateMaterialCommandHandler.cs`](../V-Eval-Content_Service.Application/Materials/Commands/CreateMaterial/CreateMaterialCommandHandler.cs):
-    1. Kiểm tra tồn tại kỹ năng `SkillId` trong đồ thị DAG (`404 Not Found` `SkillNotFound`).
-    2. Khởi tạo bản ghi `Material` gắn với kỹ năng và miền năng lực tương ứng.
-    3. Trả về `201 Created` kèm Location header trỏ đến endpoint chi tiết.
-- **API 21: Tra Cứu Bài Giảng Video Lý Thuyết Theo Mã Kỹ Năng (`GET /api/v1/content/materials/by-skill/{skillId}`)**:
-  - Khởi tạo `GetMaterialsBySkillQuery`, `GetMaterialsBySkillQueryValidator` và [`GetMaterialsBySkillQueryHandler.cs`](../V-Eval-Content_Service.Application/Materials/Queries/GetMaterialsBySkill/GetMaterialsBySkillQueryHandler.cs).
-  - Nghiệp vụ: Xác thực `skillId` tồn tại (`404 Not Found`), truy xuất toàn bộ danh sách bài giảng lý thuyết chuẩn, link video và tài liệu đính kèm để phục vụ học sinh xem bài giảng trước khi mở khóa Quiz chặng học trong Practice Service.
-  - Bổ sung endpoint tra cứu chi tiết bài giảng theo ID: `GET /api/v1/content/materials/{id}`.
-- **Chuẩn Hóa Đồng Bộ Route API (`api/content/...`) Khớp Với API Gateway**:
-  - Gỡ bỏ hoàn toàn tiền tố `v1` khỏi các Controller trong Content Service ([`DiagnosticController.cs`](../V-Eval-Content_Service.API/Controllers/DiagnosticController.cs), [`MockExamsController.cs`](../V-Eval-Content_Service.API/Controllers/MockExamsController.cs), [`MaterialsController.cs`](../V-Eval-Content_Service.API/Controllers/MaterialsController.cs)).
-  - Đồng bộ 100% với cấu hình định tuyến của YARP API Gateway (`/api/content/{**catch-all}`) và giải quyết dứt điểm hiện tượng trùng lặp card API trên Swagger UI.
-- **Tầng API Controller ([`MaterialsController.cs`](../V-Eval-Content_Service.API/Controllers/MaterialsController.cs))**:
-  - Bổ sung 3 endpoint: `[HttpPost]`, `[HttpGet("by-skill/{skillId:guid}")]`, `[HttpGet("{id:guid}")]`.
-- **Giao Việc Phụ Trách Kỹ Thuật (Assignee: ThinhTT)**:
-  - **API 16: Thêm Mới Câu Hỏi Trắc Nghiệm Gốc (`POST /api/v1/content/questions`)**: Tiếp nhận câu hỏi LaTeX, 4 đáp án, Bloom 1-6. *Người phụ trách: ThinhTT*.
-  - **API 17: Hiệu Đính Nội Dung Câu Hỏi (`PUT /api/v1/content/questions/{questionId}`)**: Sửa nội dung, đáp án, giải thích trong ngân hàng đề. *Người phụ trách: ThinhTT*.
-  - **API 18: Xóa Hoặc Vô Hiệu Hóa Câu Hỏi (`DELETE /api/v1/content/questions/{questionId}`)**: Xóa mềm hoặc vô hiệu hóa câu hỏi sai sót. *Người phụ trách: ThinhTT*.
-  - **API 19: Đóng Gói Bộ Đề Quiz Củng Cố Chuyên Đề (`POST /api/v1/content/exams/quiz`)**: Đóng gói đề Quiz 5-10 câu gắn với SkillId. *Người phụ trách: ThinhTT*.
-- **Kiểm Thử Vận Hành Trực Tiếp (Live End-to-End Test)**:
-  - Solution `V-Eval-Content_Service.sln` biên dịch sạch 100% (**0 Warning, 0 Error**).
-  - Kịch bản API 20: Tạo bài giảng chuyên đề Đại số & Cực trị cho Skill `a0000001-0000-0000-0000-000000000005` -> `201 Created` trả về ID `21d4b371...`, `durationSeconds: 1800`.
-  - Kịch bản API 20 (Unhappy Case): Thử với `skillId` không tồn tại -> `404 Not Found` (`SkillNotFound`). Thử với `videoUrl` sai format -> `400 Bad Request`.
-  - Kịch bản API 21: Tra cứu bài giảng theo kỹ năng `a0000001...` -> `200 OK`, trả về danh sách 1 bài giảng đầy đủ link video, thời lượng chuẩn và tóm tắt công thức.
-  - Kịch bản API chi tiết: Tra cứu `GET /materials/21d4b371...` -> `200 OK` đầy đủ thông tin kỹ năng và miền năng lực liên kết.
-
----
-
-## [29/09/2026] - Bổ Sung Trọng Số Đề Thi (Weight) Và Thông Tin Miền Năng Lực (DomainId, DomainName) Vào gRPC Message SkillNode & RPC GetSkillsTree
-- **Mở Rộng Protocol Buffer & RPC GetSkillsTree**:
-  - Bổ sung trường `double weight = 5;`, `string domain_id = 6;`, `string domain_name = 7;` vào message `SkillNode` trong `content.proto`.
-  - Cập nhật [`ContentGrpcService.cs`](../V-Eval-Content_Service.API/Services/ContentGrpcService.cs) truyền trực tiếp trọng số `s.Weight ?? 0.05` và thông tin miền năng lực (`DomainId`, `DomainName`) sang Practice Service phục vụ quy hoạch lộ trình học và gom nhóm chặng theo môn (Group by Domain).
-- **Kiểm Thử Biên Dịch**:
-  - Solution `V-Eval-Content_Service.sln` biên dịch sạch 100% (**0 Warning, 0 Error**).
-
----
-
-## [28/09/2026] - Khởi Tạo Thực Thể SkillPrerequisites, Seeding DAG 12 Kỹ Năng & RPC GetSkillsTree (Core Flow 2 - Giai Đoạn 1)
-- **Thực Thể & CSDL SkillPrerequisites (Đồ Thị Tiên Quyết DAG)**:
-  - Bổ sung entity [`SkillPrerequisite.cs`](../V-Eval-Content_Service.Domain/Entities/SkillPrerequisite.cs) với khóa chính phức hợp `(skill_id, prerequisite_id)` đại diện cho cung có hướng trong đồ thị DAG.
-  - Cập nhật [`Skill.cs`](../V-Eval-Content_Service.Domain/Entities/Skill.cs) bổ sung 2 navigation collections `Prerequisites` và `DependentSkills`.
-  - Cấu hình Fluent API trong [`ContentDbContext.cs`](../V-Eval-Content_Service.Infrastructure/Persistence/ContentDbContext.cs) và cập nhật [`IContentDbContext.cs`](../V-Eval-Content_Service.Application/Common/Interfaces/IContentDbContext.cs).
-- **Bộ Dữ Liệu Chuẩn & Seeding Tự Động (`SkillPrerequisiteSeeder.cs`)**:
-  - Triển khai seeder [`SkillPrerequisiteSeeder.cs`](../V-Eval-Content_Service.Infrastructure/Persistence/Seeds/SkillPrerequisiteSeeder.cs) tự động xác thực và khởi tạo 4 Miền Năng Lực, 12 Kỹ Năng Chuẩn ĐGNL ĐHQG-HCM kèm trọng số và 9 cặp quan hệ DAG không chu trình.
-  - Kích hoạt seeder tự động trong [`Program.cs`](../V-Eval-Content_Service.API/Program.cs) khi khởi động service.
-- **Triển Khai RPC GetSkillsTree (`ContentGrpcService.cs`)**:
-  - Hiện thực phương thức gRPC `GetSkillsTree` trong [`ContentGrpcService.cs`](../V-Eval-Content_Service.API/Services/ContentGrpcService.cs) theo hợp đồng `content.proto`, cho phép Practice Service truy xuất toàn bộ cây kỹ năng và danh sách `prerequisite_ids` phục vụ thuật toán Path Planning.
-- **Kiểm Thử Biên Dịch & Vận Hành**:
-  - Solution `V-Eval-Content_Service.sln` biên dịch sạch 100% (**0 Warning, 0 Error**).
-  - Đồng bộ 12 kỹ năng và 9 cung DAG trực tiếp lên CSDL PostgreSQL Supabase thành công.
-
----
-
-## [28/09/2026] - Bổ Sung Tham Số ExcludeExamId Cho Diagnostic Test (Hỗ Trợ Unhappy Case 2)
-- **Mở Rộng Endpoint Lấy Đề Chẩn Đoán (`DiagnosticController.cs` & `GetDiagnosticTestQuery.cs`)**:
-  - Hỗ trợ tham số truy vấn `excludeExamId` trong API `GET /api/v1/content/diagnostic-test?excludeExamId=...`.
-  - Khi học sinh bị khóa bài kiểm tra cũ do quá hạn 24 giờ (Unhappy Case 2), Client có thể truyền ID đề cũ để hệ thống tự động loại trừ và lấy một bộ đề chẩn đoán ngẫu nhiên khác.
-  - Tích hợp cơ chế fallback an toàn: nếu không còn đề nào khác ngoài đề bị loại trừ, hệ thống vẫn phục vụ đề chẩn đoán có sẵn để đảm bảo quy trình kiểm tra đầu vào không bị gián đoạn.
-- **Kiểm Thử Biên Dịch**:
-  - Solution `V-Eval-Content_Service.sln` biên dịch sạch 100% (**0 Warning, 0 Error**).
-
----
-
-## [27/09/2026] - Chuẩn Hóa Thang Đo Tư Duy Bloom 6 Cấp & Bổ Sung Endpoint Phê Duyệt Xuất Bản Đề Thi (Publish MockExam)
-- **Chuẩn Hóa Thang Đo Tư Duy Bloom 6 Mức Độ Cho Ngân Hàng Câu Hỏi**:
-  - Khởi tạo class `BloomTaxonomy.cs` định nghĩa 6 mức độ nhận thức: 1. Nhận biết (Remembering), 2. Thông hiểu (Understanding), 3. Vận dụng (Applying), 4. Phân tích (Analyzing), 5. Đánh giá (Evaluating), 6. Sáng tạo (Creating).
-  - Đồng bộ hoá toàn diện quy ước độ khó câu hỏi phục vụ các truy vấn phân tích chẩn đoán (Diagnostic Test) và trích xuất đáp án gRPC (`GetExamAnswerKey`).
-- **Bổ Sung Command Phê Duyệt & Xuất Bản Đề Thi (`PublishMockExamCommand`)**:
-  - Đề thi import vào CSDL Supabase PostgreSQL qua `POST /api/v1/content/exams/import` mặc định mang trạng thái **`IsPublished = false` (Chờ duyệt / Pending Approval)**.
-  - Xây dựng `PublishMockExamCommand` và handler cập nhật trạng thái `IsPublished = true` (Đã duyệt / Published).
-  - Cung cấp 2 route: `PATCH /api/v1/content/exams/{id}/publish` và `PUT /api/v1/content/exams/{id}/publish` trong `MockExamsController`.
-- **Chuẩn Hóa Múi Giờ Việt Nam (Asia/Ho_Chi_Minh UTC+7) Cho CSDL & API**:
-  - Cấu hình server role CSDL Supabase PostgreSQL: `ALTER ROLE postgres SET timezone TO 'Asia/Ho_Chi_Minh';` giúp toàn bộ truy vấn SQL trả về trực tiếp giờ Việt Nam (`+07:00`) thay vì UTC.
-  - Bổ sung trường `createdAtVn` trong `MockExamSummaryDto` và `MockExamDetailDto` tự động định dạng chuẩn ngày giờ Việt Nam (`dd/MM/yyyy HH:mm:ss`), đảm bảo hiển thị đúng ngày hôm nay `27/09/2026`.
-- **Kiểm Thử Biên Dịch**: `dotnet build` giải pháp `V-Eval-Content_Service.sln` đạt **0 Error(s), 0 Warning(s)**, gọi test PATCH thành công trả về `{ is_published: true }`, API trả về `createdAtVn: 27/09/2026 03:16:47`.
-
----
-
-## [24/09/2026] - Bổ Sung Route Aliases `/api/content/exams` & Tối Ưu HTTPS Redirection Pipeline
-- **Bổ Sung Route AliasesSong Song (`MockExamsController` & `DiagnosticController`)**:
-  - Đã thêm `[Route("api/content/exams")]` song song với `[Route("api/v1/content/exams")]` cho `MockExamsController`.
-  - Đã thêm `[Route("api/content")]` song song với `[Route("api/v1/content")]` cho `DiagnosticController`.
-  - Khắc phục hoàn toàn lỗi `404 (Not Found)` khi Web Viewer gọi `GET http://localhost:5249/api/content/exams`.
-- **Cấu Hình HTTP Pipeline (`Program.cs`)**:
-  - Tối ưu hóa `app.UseHttpsRedirection()` chỉ áp dụng khi không ở môi trường `Development`, loại bỏ cảnh báo `Failed to determine the https port for redirect` khi chạy Kestrel trên HTTP port `5249` (REST/Swagger) và port `5250` (gRPC Server).
-- **Kiểm Thử & Khởi Chạy**:
-  - Xử lý triệt để lỗi kết lộ route 404 cho Web Client và sẵn sàng phục vụ bài thi chẩn đoán 30 câu.
-
----
-
-## [22/09/2026] - Mở Rộng gRPC Answer Keys Trả Về SkillName & DomainName
-- **Cập Nhật `content.proto` & Server `ContentGrpcService`**:
-  - Thêm `skill_name`, `domain_id`, `domain_name` vào message `QuestionAnswerKey`.
-  - Nạp eager loading quan hệ `Question -> Skill -> Domain` trong `ContentGrpcService.GetExamAnswerKey`.
-- **Kiểm Thử**: Biên dịch Solution sạch 100% (**0 Error, 0 Warning**), khởi chạy dịch vụ cổng 5249/5250 sẵn sàng phục vụ Practice Service.
-
----
-
-## [20/09/2026] - Chuẩn Hóa Kiến Trúc Chuyên Nghiệp (Result Pattern, ErrorType, Controllers, Swagger UI), Đề Thi Chẩn Đoán 30 Câu & gRPC Server
-- **Chuẩn Hóa Kiến Trúc Giống Identity Service (`Application Layer`)**:
-  - Triển khai **Result Pattern**: [`Error.cs`](../V-Eval-Content_Service.Application/Common/Models/Error.cs) (hỗ trợ `ErrorType` từ Validation, NotFound, Conflict, Failure, Unauthorized đến Forbidden) và [`Result.cs`](../V-Eval-Content_Service.Application/Common/Models/Result.cs).
-  - Tích hợp **FluentValidation**: Cài đặt `FluentValidation.DependencyInjectionExtensions 12.1.1`, cấu hình [`ValidationBehavior.cs`](../V-Eval-Content_Service.Application/Common/Behaviors/ValidationBehavior.cs) tự động đóng gói lỗi xác thực vào `Result<T>.Failure(errors)`.
-- **Triển Khai Tính Năng Đề Thi Chẩn Đoán 30 Câu (Core Flow 1 - Bước 2)**:
-  - DTO chống gian lận: [`DiagnosticExamDto.cs`](../V-Eval-Content_Service.Application/Diagnostic/DTOs/DiagnosticExamDto.cs) loại bỏ 100% `CorrectOption` và `Explanation` để bảo mật đề khi gửi về client học sinh.
-  - Query & Handler: [`GetDiagnosticTestQuery.cs`](../V-Eval-Content_Service.Application/Diagnostic/Queries/GetDiagnosticTest/GetDiagnosticTestQuery.cs) truy xuất đề chẩn đoán `DIAGNOSTIC` trong CSDL PostgreSQL Supabase.
-  - Tự động Seeding đề chẩn đoán: [`DiagnosticExamSeeder.cs`](../V-Eval-Content_Service.Infrastructure/Persistence/Seeds/DiagnosticExamSeeder.cs) tự động tạo đề chẩn đoán 30 câu chuẩn mẫu nếu CSDL chưa có.
-- **Tầng API & Controller Chuẩn Hóa (`API Layer`)**:
+- **Thiết lập Nhánh Làm việc Chuẩn**:
+  - Đồng bộ và hợp nhất toàn bộ commit đang có sang nhánh `main`.
+- **Cấu hình Listen Kestrel (`Program.cs`)**:
+  - Chuyển `UseUrls` sang `ConfigureKestrel`: mở cổng HTTP REST tại `5249` (`HttpProtocols.Http1`) và mở cổng gRPC Service tại `5250` (`HttpProtocols.Http2`).
+- **Chuẩn hóa RESTful Controller Architecture**:
   - [`ApiControllerBase.cs`](../V-Eval-Content_Service.API/Controllers/Base/ApiControllerBase.cs): Kế thừa `ControllerBase`, tự động map `Result<T>` và `ErrorType` sang mã HTTP (400, 404, 409...) kèm format JSON báo lỗi chi tiết.
   - [`DiagnosticController.cs`](../V-Eval-Content_Service.API/Controllers/DiagnosticController.cs): Cung cấp endpoint `GET /api/v1/content/diagnostic-test`.
   - [`MockExamsController.cs`](../V-Eval-Content_Service.API/Controllers/MockExamsController.cs): Chuyển đổi toàn bộ Minimal APIs cũ sang Controller chuẩn RESTful.
