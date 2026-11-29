@@ -86,3 +86,4 @@
 
 | [24/11/2026] Curriculum Query Stability & gRPC 32MB | SplitQuery + Npgsql Retry + 5-min IMemoryCache in `CurriculumController` + 32MB gRPC limit | Done (100%) |
 | 50 | **Phân Loại Miền Động (Zero-Hardcode `GENERAL` Fallback) [29/11/2026]** | `SubjectTaxonomyHelper.cs`, `ContentGrpcService.cs`, `GetDiagnosticTestQuery.cs` | 🟢 Hoàn thành | 100% | Loại bỏ fallback cứng `DOM_MATH`, suy luận miền từ tên môn/kỹ năng thực tế giúp `Ngữ văn · Cấu trúc câu` thuộc `GENERAL` về đúng `DOM_LANG`; `22/22` tests pass |
+| 51 | **Sửa Tải Đề Thi Thử 120 Câu Theo `ExamId` Qua gRPC `GetMilestoneQuiz` [29/11/2026]** | `MilestoneQuizHelper.cs`, `ContentGrpcService.cs`, `MilestoneQuizHelperTests.cs` | 🟢 Hoàn thành | 100% | Dùng `ParseNonEmptyGuid` tránh bẫy `Guid.Empty`, giữ đúng thứ tự `QuestionOrder` & thời lượng thật `exam.DurationMinutes` cho đề V-ACT; `33/33` tests pass |

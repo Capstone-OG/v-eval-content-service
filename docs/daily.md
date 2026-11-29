@@ -1,5 +1,14 @@
 # NHẬT KÝ KIỂM TRA TIẾN ĐỘ VẬN HÀNH (DAILY CHECK LOG) - CONTENT SERVICE
 
+## [29/11/2026] - Sửa Lỗi `Guid.Empty` Ở `GetMilestoneQuiz` Làm Mất Đề Thi Thử V-ACT 120 Câu (`MilestoneQuizHelper`, `ContentGrpcService`)
+
+- **Loại Bỏ Lỗi Parse `Guid.Empty` Thành SkillId ([`MilestoneQuizHelper.cs`](../V-Eval-Content_Service.Application/Common/Helpers/MilestoneQuizHelper.cs), [`ContentGrpcService.cs`](../V-Eval-Content_Service.API/Services/ContentGrpcService.cs))**:
+  - Sửa `GetMilestoneQuiz` dùng `MilestoneQuizHelper.ParseNonEmptyGuid` để `Guid.Empty` (`00000000-...`) không bị xem là `parsedSkillId.HasValue == true`, khôi phục luồng vào đúng nhánh tải `ExamQuestions` của đề thi chính thức theo `ExamId`.
+  - Khi tải đề thi theo `ExamId` (`!parsedSkillId.HasValue`), dùng `SelectOrderedExamQuestions` giữ nguyên thứ tự `QuestionOrder` (`1..120`) của đề V-ACT thay vì xáo ngẫu nhiên `Random.Shared.Next()` hay thay thế câu ngoài đề, và trả đúng `exam.DurationMinutes` (`ResolveDurationMinutes`, vd. `150` phút) thay vì `count * 2 = 240`.
+- **Kiểm Thử**: Thêm [`MilestoneQuizHelperTests.cs`](../V-Eval-Content_Service.Tests/Helpers/MilestoneQuizHelperTests.cs); `dotnet test --no-restore` đạt **33/33 Passed**; `dotnet build` cho `V-Eval-Content_Service.API` đạt **0 lỗi**.
+
+---
+
 ## [29/11/2026] - Sửa Phân Loại Miền Động (Zero-Hardcode `GENERAL` Fallback) Trong `SubjectTaxonomyHelper` & `ContentGrpcService`
 
 - **Loại Bỏ Fallback Cứng `return "DOM_MATH"` ([`SubjectTaxonomyHelper.cs`](../V-Eval-Content_Service.Application/Common/Helpers/SubjectTaxonomyHelper.cs))**:

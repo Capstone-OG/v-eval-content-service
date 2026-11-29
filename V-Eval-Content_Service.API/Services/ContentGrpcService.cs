@@ -468,13 +468,14 @@ public class ContentGrpcService : ContentService.ContentServiceBase
             request.SkillId, request.ExamId, request.QuestionCount, request.ReadOnly);
 
         int count = request.QuestionCount > 0 ? request.QuestionCount : 5;
-        Guid? parsedExamId = Guid.TryParse(request.ExamId, out var eid) ? eid : null;
-        Guid? parsedSkillId = Guid.TryParse(request.SkillId, out var sid) ? sid : null;
+        Guid? parsedExamId = MilestoneQuizHelper.ParseNonEmptyGuid(request.ExamId);
+        Guid? parsedSkillId = MilestoneQuizHelper.ParseNonEmptyGuid(request.SkillId);
 
         var questionsList = new List<Question>();
         var seenIds = new HashSet<Guid>();
         var seenContents = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         string title = "Bài Quiz củng cố chặng học";
+        int? examDurationMinutes = null;
         Guid finalExamId = parsedExamId ?? Guid.NewGuid();
 
         static bool IsBrokenOptionText(string? opt)
@@ -666,11 +667,25 @@ public class ContentGrpcService : ContentService.ContentServiceBase
         }
         else
         {
-            // Trường hợp KHÔNG có SkillId cụ thể (ví dụ yêu cầu lấy đề thi thuần túy theo ExamId):
+            // Trường hợp KHÔNG có SkillId cụ thể (lấy đề thi chính thức theo ExamId):
+            bool loadedFromPublishedExam = false;
             if (parsedExamId.HasValue)
             {
+                var exam = await _context.MockExams
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(e => e.ExamId == parsedExamId.Value, context.CancellationToken);
+                if (exam != null)
+                {
+                    title = exam.Title;
+                    if (exam.DurationMinutes > 0)
+                    {
+                        examDurationMinutes = exam.DurationMinutes;
+                    }
+                }
+
                 var examQuestions = await _context.ExamQuestions
                     .AsNoTracking()
+                    .AsSplitQuery()
                     .Include(eq => eq.Question)
                         .ThenInclude(q => q.Passage)
                     .Include(eq => eq.Question)
@@ -681,15 +696,12 @@ public class ContentGrpcService : ContentService.ContentServiceBase
 
                 if (examQuestions.Count > 0)
                 {
-                    AppendUnique(examQuestions.Select(eq => eq.Question));
-                    var exam = await _context.MockExams
-                        .AsNoTracking()
-                        .FirstOrDefaultAsync(e => e.ExamId == parsedExamId.Value, context.CancellationToken);
-                    if (exam != null) title = exam.Title;
+                    loadedFromPublishedExam = true;
+                    questionsList.AddRange(MilestoneQuizHelper.SelectOrderedExamQuestions(examQuestions, seenIds));
                 }
             }
 
-            if (questionsList.Count < count)
+            if (!loadedFromPublishedExam && questionsList.Count < count)
             {
                 var fallbackQuestions = await _context.Questions
                     .AsNoTracking()
@@ -702,6 +714,8 @@ public class ContentGrpcService : ContentService.ContentServiceBase
                 AppendUnique(fallbackQuestions);
             }
         }
+
+        int resolvedDurationMinutes = MilestoneQuizHelper.ResolveDurationMinutes(examDurationMinutes, count);
 
         // Chỉ lưu MockExam mới khi Caller truyền ExamId cụ thể VÀ không đặt ReadOnly=true
         // Tránh spam tạo hàng chục đề TOPICAL_PRACTICE rác vào bảng MockExams mỗi lần gọi PLAR!
@@ -716,7 +730,7 @@ public class ContentGrpcService : ContentService.ContentServiceBase
                 {
                     ExamId = finalExamId,
                     Title = title,
-                    DurationMinutes = count * 2,
+                    DurationMinutes = resolvedDurationMinutes,
                     TotalQuestions = questionsList.Count,
                     IsPublished = true,
                     ExamCategory = "TOPICAL_PRACTICE",
@@ -744,7 +758,7 @@ public class ContentGrpcService : ContentService.ContentServiceBase
         {
             ExamId = finalExamId.ToString(),
             Title = title,
-            DurationMinutes = count * 2,
+            DurationMinutes = resolvedDurationMinutes,
             TotalQuestions = questionsList.Count
         };
 
