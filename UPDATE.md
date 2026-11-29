@@ -1,10 +1,8 @@
 # UPDATE - V-EVAL CONTENT SERVICE
 
-## [27/11/2026] - Chọn Ngẫu Nhiên Đề Đánh Giá Đầu Vào Đã Xuất Bản Trong `GetDiagnosticTestQuery`
+## [29/11/2026] - Sửa Phân Loại Miền Động (Loại Bỏ Fallback Cứng `DOM_MATH` Cho `GENERAL`)
 
-- **Đa Dạng Hóa Đề Kiểm Tra Đầu Vào ([GetDiagnosticTestQuery.cs](./V-Eval-Content_Service.Application/Diagnostic/Queries/GetDiagnosticTest/GetDiagnosticTestQuery.cs))**:
-  - Lọc chặt chỉ lấy các đề thuộc danh mục `DIAGNOSTIC` đã xuất bản (`IsPublished == true`).
-  - Chọn ngẫu nhiên (`Random.Shared.Next(...)`) trong danh sách đề đầu vào chưa hoàn thành thay vì luôn phát cố định đề đầu tiên.
-- **Chuẩn Hóa Dữ Liệu Đề Đầu Vào & Bảng Số Liệu (Supabase `v_eval_content`)**:
-  - Sửa phân loại domain cho 91 kỹ năng Ngôn ngữ bị gắn nhầm sang `DOM_MATH` và chuẩn hóa lại bộ 3 đề `DIAGNOSTIC` (90 câu hỏi độc nhất, đúng phân bổ 5 Việt + 5 Anh + 8 Toán + 6 KHTN + 6 KHXH).
-  - Chuẩn hóa toàn bộ 19 câu hỏi chứa bảng dạng văn bản sang chuẩn Markdown Table.
+- **Sửa phân loại miền theo dữ liệu thực tế ([SubjectTaxonomyHelper.cs](./V-Eval-Content_Service.Application/Common/Helpers/SubjectTaxonomyHelper.cs), [ContentGrpcService.cs](./V-Eval-Content_Service.API/Services/ContentGrpcService.cs), [GetDiagnosticTestQuery.cs](./V-Eval-Content_Service.Application/Diagnostic/Queries/GetDiagnosticTest/GetDiagnosticTestQuery.cs))**:
+  - Loại bỏ dòng fallback cứng `return "DOM_MATH"` cho các domain `GENERAL` / chưa gắn nhãn; tự động suy luận miền chuẩn (`DOM_LANG`, `DOM_MATH`, `DOM_NAT_SCI`, `DOM_SOC_SCI`) từ tên môn/chương/kỹ năng (`MapSubjectToDomainCode`) hoặc trả `"GENERAL"` nếu chưa xác định.
+  - Truyền đầy đủ `chapterName` và `skillName` tại `GetSkillsTree`, `GetExamAnswerKey`, `GetQuestionDetail`, `GetMilestoneQuiz` và hợp nhất `GetDiagnosticTestQuery` dùng chung `SubjectTaxonomyHelper`.
+- **Kiểm thử**: Bổ sung unit test tại [ContentGrpcServiceSubjectIsolationTests.cs](./V-Eval-Content_Service.Tests/Services/ContentGrpcServiceSubjectIsolationTests.cs); `dotnet test --no-restore` đạt **22/22 Passed (100%)**.

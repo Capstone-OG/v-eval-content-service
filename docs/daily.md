@@ -1,5 +1,17 @@
 # NHẬT KÝ KIỂM TRA TIẾN ĐỘ VẬN HÀNH (DAILY CHECK LOG) - CONTENT SERVICE
 
+## [29/11/2026] - Sửa Phân Loại Miền Động (Zero-Hardcode `GENERAL` Fallback) Trong `SubjectTaxonomyHelper` & `ContentGrpcService`
+
+- **Loại Bỏ Fallback Cứng `return "DOM_MATH"` ([`SubjectTaxonomyHelper.cs`](../V-Eval-Content_Service.Application/Common/Helpers/SubjectTaxonomyHelper.cs))**:
+  - Sửa `ResolveDomainCode` ưu tiên nhận diện theo `Domain.Name` thực tế và 4 mã chuẩn; khi gặp miền `GENERAL` hoặc domain lạ, tự động suy luận miền chuẩn từ `InferSubjectName(chapterName, skillName, "GENERAL")` qua `MapSubjectToDomainCode(...)` (trả `"GENERAL"` nếu chưa đủ ngữ cảnh, tuyệt đối không gán mặc định thành `"DOM_MATH"`).
+  - Mở rộng `InferSubjectName` nhận diện các tiền tố môn học rõ ràng (vd. `"toán ·"`, `"ngữ văn"`, `"reading analysis"`, `"nhiệt động lực học"`).
+- **Đồng Bộ `ContentGrpcService` & `GetDiagnosticTestQuery` ([`ContentGrpcService.cs`](../V-Eval-Content_Service.API/Services/ContentGrpcService.cs), [`GetDiagnosticTestQuery.cs`](../V-Eval-Content_Service.Application/Diagnostic/Queries/GetDiagnosticTest/GetDiagnosticTestQuery.cs))**:
+  - Truyền đầy đủ `chapterName` và `skillName` vào `ResolveDomainCode` tại `GetSkillsTree`, `GetExamAnswerKey`, `GetQuestionDetail` và `GetMilestoneQuiz`, ngăn các kỹ năng thuộc miền `GENERAL` như `Ngữ văn · Cấu trúc câu` bị gán nhầm thành `DOM_MATH`.
+  - Xóa bỏ bản sao `ResolveDomainCode`/`InferSubjectName` cũ trong `GetDiagnosticTestQuery.cs` để dùng chung helper `SubjectTaxonomyHelper`.
+- **Kiểm Thử**: Bổ sung test case trong [`ContentGrpcServiceSubjectIsolationTests.cs`](../V-Eval-Content_Service.Tests/Services/ContentGrpcServiceSubjectIsolationTests.cs); `dotnet test --no-restore` đạt **22/22 Passed (100%)**.
+
+---
+
 ## [27/11/2026] - Chọn Ngẫu Nhiên Đề Đánh Giá Đầu Vào Đã Xuất Bản (`GetDiagnosticTestQuery`)
 
 - **Phát Đề Đầu Vào Ngẫu Nhiên ([`GetDiagnosticTestQuery.cs`](../V-Eval-Content_Service.Application/Diagnostic/Queries/GetDiagnosticTest/GetDiagnosticTestQuery.cs))**:

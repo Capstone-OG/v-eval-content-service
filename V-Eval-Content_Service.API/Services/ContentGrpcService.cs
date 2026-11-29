@@ -73,8 +73,12 @@ public class ContentGrpcService : ContentService.ContentServiceBase
         }
     }
 
-    internal static string ResolveDomainCode(Guid domainId, string? domainName)
-        => SubjectTaxonomyHelper.ResolveDomainCode(domainId, domainName);
+    internal static string ResolveDomainCode(
+        Guid domainId,
+        string? domainName,
+        string? chapterName = null,
+        string? skillName = null)
+        => SubjectTaxonomyHelper.ResolveDomainCode(domainId, domainName, chapterName, skillName);
 
     internal static string InferSubjectName(string? chapterName, string? skillName, string domainCode)
         => SubjectTaxonomyHelper.InferSubjectName(chapterName, skillName, domainCode);
@@ -170,8 +174,8 @@ public class ContentGrpcService : ContentService.ContentServiceBase
 
             foreach (var s in skills)
             {
-                var domainCode = ResolveDomainCode(s.DomainId, s.Domain?.Name);
                 var (level, chapterName, lessonName) = ResolveSkillLineage(s, skillMap, parentIdsWithChildren);
+                var domainCode = ResolveDomainCode(s.DomainId, s.Domain?.Name, chapterName, s.Name);
 
                 if (learningNodesOnly && level != "PATTERN")
                 {
@@ -343,7 +347,6 @@ public class ContentGrpcService : ContentService.ContentServiceBase
             var q = eq.Question;
             var domainId = q.Skill?.DomainId ?? Guid.Empty;
             var domainName = q.Skill?.Domain?.Name ?? string.Empty;
-            var domainCode = ResolveDomainCode(domainId, domainName);
 
             string chapterName = string.Empty;
             string lessonName = string.Empty;
@@ -352,6 +355,7 @@ public class ContentGrpcService : ContentService.ContentServiceBase
                 (_, chapterName, lessonName) = ResolveSkillLineage(q.Skill, skillMap, parentIdsWithChildren);
             }
 
+            var domainCode = ResolveDomainCode(domainId, domainName, chapterName, q.Skill?.Name);
             var subjectName = InferSubjectName(chapterName, q.Skill?.Name, domainCode);
 
             var key = new QuestionAnswerKey
@@ -413,7 +417,6 @@ public class ContentGrpcService : ContentService.ContentServiceBase
 
         var domainId = question.Skill?.DomainId ?? Guid.Empty;
         var domainName = question.Skill?.Domain?.Name ?? string.Empty;
-        var domainCode = ResolveDomainCode(domainId, domainName);
 
         string chapterName = string.Empty;
         if (question.Skill?.ParentId.HasValue == true)
@@ -432,6 +435,7 @@ public class ContentGrpcService : ContentService.ContentServiceBase
             }
         }
 
+        var domainCode = ResolveDomainCode(domainId, domainName, chapterName, question.Skill?.Name);
         var subjectName = InferSubjectName(chapterName, question.Skill?.Name, domainCode);
 
         var response = new GetQuestionDetailResponse
@@ -544,16 +548,16 @@ public class ContentGrpcService : ContentService.ContentServiceBase
                 title = $"Bài Quiz củng cố: {targetSkill.Name}";
 
                 var parentIdsWithChildren = allSkills.Where(s => s.ParentId.HasValue).Select(s => s.ParentId!.Value).ToHashSet();
-                var targetDomainCode = ResolveDomainCode(targetSkill.DomainId, null);
                 var (_, targetCh, _) = ResolveSkillLineage(targetSkill, skillMap, parentIdsWithChildren);
+                var targetDomainCode = ResolveDomainCode(targetSkill.DomainId, null, targetCh, targetSkill.Name);
                 var targetSubject = InferSubjectName(targetCh, targetSkill.Name, targetDomainCode);
 
                 // Xác định TẤT CẢ các Skill thuộc CÙNG MÔN HỌC này (Toán học, Ngữ văn, Tiếng Anh, v.v.)
                 var sameSubjectSkillIds = allSkills
                     .Where(s =>
                     {
-                        var sDomainCode = ResolveDomainCode(s.DomainId, null);
                         var (_, ch, _) = ResolveSkillLineage(s, skillMap, parentIdsWithChildren);
+                        var sDomainCode = ResolveDomainCode(s.DomainId, null, ch, s.Name);
                         return InferSubjectName(ch, s.Name, sDomainCode) == targetSubject;
                     })
                     .Select(s => s.SkillId)

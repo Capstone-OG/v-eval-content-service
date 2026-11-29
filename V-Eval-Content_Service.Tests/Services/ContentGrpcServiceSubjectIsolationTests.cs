@@ -61,6 +61,22 @@ public class ContentGrpcServiceSubjectIsolationTests
         Assert.Equal(expectedCode, code);
     }
 
+    [Theory]
+    [InlineData("ab8bfe13-7448-4c88-987c-18a580409183", "GENERAL", "", "Ngữ văn · Cấu trúc câu", "DOM_LANG")]
+    [InlineData("ab8bfe13-7448-4c88-987c-18a580409183", "GENERAL", "", "Toán · Tối ưu hóa lộ trình", "DOM_MATH")]
+    [InlineData("11111111-2222-3333-4444-555555555555", "Tổng hợp", "Chương 1: Dao động cơ", "Vật lí · Con lắc đơn", "DOM_NAT_SCI")]
+    [InlineData("11111111-2222-3333-4444-555555555555", "Tổng hợp", "", "Chuyên đề bất kỳ chưa gắn môn", "GENERAL")]
+    public void ResolveDomainCode_GeneralOrUnknownDomain_InfersFromSkillInsteadOfDefaultingToMath(
+        string domainGuid,
+        string domainName,
+        string chapterName,
+        string skillName,
+        string expectedCode)
+    {
+        var code = SubjectTaxonomyHelper.ResolveDomainCode(Guid.Parse(domainGuid), domainName, chapterName, skillName);
+        Assert.Equal(expectedCode, code);
+    }
+
     [Fact]
     public void IsContentLanguageMismatch_EnglishQuestionInChemistry_ReturnsTrue()
     {

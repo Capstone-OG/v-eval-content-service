@@ -389,3 +389,11 @@ To avoid architectural ambiguity, the system establishes a clear dual ingestion 
 ## [24/11/2026] Curriculum Query Optimization & gRPC Message Ceiling Upgrade
 - Configured `QuerySplittingBehavior.SplitQuery` and `EnableRetryOnFailure(3, 3s)` on `ContentDbContext` to prevent Cartesian Explosion and transient pooler 500 errors on `/api/content/curriculum`.
 - Introduced `IMemoryCache` with `SemaphoreSlim` lock in `CurriculumController` (5-minute TTL, auto-evicted on curriculum mutations) and raised gRPC server message limits to 32 MB.
+
+---
+
+## [29/11/2026] Data-Driven Domain Inference for `GENERAL` & Dynamic Taxonomy Nodes Acceptance
+- **Eliminated Hardcoded `DOM_MATH` Default (`SubjectTaxonomyHelper.cs`, `ContentGrpcService.cs`, `GetDiagnosticTestQuery.cs`)**:
+  - Updated `SubjectTaxonomyHelper.ResolveDomainCode` to inspect `domainName` first, map canonical GUIDs when domain metadata is omitted, and infer domain codes from `InferSubjectName(chapterName, skillName, "GENERAL")` via `MapSubjectToDomainCode` before returning `"GENERAL"` instead of erroneously defaulting unknown/`GENERAL` skills to `"DOM_MATH"`.
+  - Updated `GetSkillsTree`, `GetExamAnswerKey`, `GetQuestionDetail`, `GetMilestoneQuiz`, and `GetDiagnosticTestQuery` (removing its duplicate local helper) to pass `chapterName` and `skillName` into `ResolveDomainCode`, ensuring skills such as `"Ngữ văn · Cấu trúc câu"` under `GENERAL` resolve cleanly to `DOM_LANG` across every account and class.
+- **Verification**: Extended `ContentGrpcServiceSubjectIsolationTests.cs`; `dotnet test --no-restore` passed **22/22** unit tests (100%).
