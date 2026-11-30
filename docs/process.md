@@ -38,6 +38,7 @@
 | 7 | **API Xóa Đề Thi Cascade** | `API/Controllers/MockExamsController.cs` | 🟢 Hoàn thành | 100% | API `DELETE /api/content/exams/{id}` |
 | 8 | **Dockerfile & Compose** | `Dockerfile` | 🟢 Hoàn thành | 100% | Cổng 5249 kết nối mạng nội bộ `veval_network` |
 | 9 | **Script Push Độc Lập** | `Scripts/push.bat` | 🟢 Hoàn thành | 100% | Hỗ trợ 3 chế độ push kèm kiểm tra lịch sử |
+| 10 | **gRPC GetExamAnswerKey Enrichment** | `API/Services/ContentGrpcService.cs`, `Protos/content.proto` | 🟢 Hoàn thành | 100% | Mở rộng `QuestionAnswerKey` bổ sung `content`, `options`, `explanation`, `passage_content`, `passage_title` |
 | 10 | **Result Pattern & Error Handling** | `Application/Common/Models/` & `API/Controllers/Base/` | 🟢 Hoàn thành | 100% | Triển khai `Result<T>`, `ErrorType`, `ApiControllerBase` |
 | 11 | **Validation Pipeline Behavior** | `Application/Common/Behaviors/` | 🟢 Hoàn thành | 100% | `ValidationBehavior` tích hợp FluentValidation |
 | 12 | **Đề Thi Chẩn Đoán (30 câu V-ACT)** | `Application/Diagnostic/` & `API/Controllers/DiagnosticController.cs` | 🟢 Hoàn thành | 100% | `GET /api/content/diagnostic-test` (Anti-cheat 100%, hỗ trợ `excludeExamId` Unhappy Case 2) |
@@ -84,3 +85,5 @@
 | 49 | **Siết Chặt Biên Giới Chương & Bộ Lọc Ngôn Ngữ Chống Lọt Câu Tiếng Anh Trong PLAR** | `SubjectTaxonomyHelper.cs`, `ContentGrpcService.cs`, `ContentGrpcServiceSubjectIsolationTests.cs` | 🟢 Hoàn thành | 100% | Bổ sung `IsContentLanguageMismatch` chặn câu hỏi Tiếng Anh gán nhầm môn trong DB; siết bước `1d` chỉ mở rộng toàn môn khi dạng bài & chương có 0 câu hỏi; `dotnet test` 18/18 Passed. |
 
 | [24/11/2026] Curriculum Query Stability & gRPC 32MB | SplitQuery + Npgsql Retry + 5-min IMemoryCache in `CurriculumController` + 32MB gRPC limit | Done (100%) |
+| 50 | **Phân Loại Miền Động (Zero-Hardcode `GENERAL` Fallback) [29/11/2026]** | `SubjectTaxonomyHelper.cs`, `ContentGrpcService.cs`, `GetDiagnosticTestQuery.cs` | 🟢 Hoàn thành | 100% | Loại bỏ fallback cứng `DOM_MATH`, suy luận miền từ tên môn/kỹ năng thực tế giúp `Ngữ văn · Cấu trúc câu` thuộc `GENERAL` về đúng `DOM_LANG`; `22/22` tests pass |
+| 51 | **Sửa Tải Đề Thi Thử 120 Câu Theo `ExamId` Qua gRPC `GetMilestoneQuiz` [29/11/2026]** | `MilestoneQuizHelper.cs`, `ContentGrpcService.cs`, `MilestoneQuizHelperTests.cs` | 🟢 Hoàn thành | 100% | Dùng `ParseNonEmptyGuid` tránh bẫy `Guid.Empty`, giữ đúng thứ tự `QuestionOrder` & thời lượng thật `exam.DurationMinutes` cho đề V-ACT; `33/33` tests pass |

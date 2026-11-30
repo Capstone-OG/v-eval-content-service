@@ -28,6 +28,14 @@
 
 ---
 
+## 4. SERVER-TO-SERVER EXAM HYDRATION VIA GRPC (ACCEPTANCE 15/11/2026)
+- **Problem Solved**: Eliminated frontend question placeholder fallbacks by streaming full LaTeX question texts, options A/B/C/D, explanations, and reading passages directly via `GetExamAnswerKey`.
+- **Contract Expansion**: Updated `QuestionAnswerKey` in `content.proto` with fields 9 to 13 (`content`, `options`, `explanation`, `passage_content`, `passage_title`).
+- **Data Completeness**: Enabled Practice Service to hydrate all 30 assessment items in a single binary RPC call (~3ms), saving database roundtrips.
+- **Verification**: `dotnet build` succeeded with 0 Warnings and 0 Errors.
+
+---
+
 ## 4. QUESTION BANK ARCHITECTURE & ADAPTIVE QUIZ PACKAGING ACCEPTANCE (CORE FLOW 2 - APIS 16 - 19)
 
 ### 4.1 Architectural Rationale & Inter-Service Contract
@@ -381,3 +389,16 @@ To avoid architectural ambiguity, the system establishes a clear dual ingestion 
 ## [24/11/2026] Curriculum Query Optimization & gRPC Message Ceiling Upgrade
 - Configured `QuerySplittingBehavior.SplitQuery` and `EnableRetryOnFailure(3, 3s)` on `ContentDbContext` to prevent Cartesian Explosion and transient pooler 500 errors on `/api/content/curriculum`.
 - Introduced `IMemoryCache` with `SemaphoreSlim` lock in `CurriculumController` (5-minute TTL, auto-evicted on curriculum mutations) and raised gRPC server message limits to 32 MB.
+
+---
+
+## [29/11/2026] Data-Driven Domain Inference for `GENERAL` & Dynamic Taxonomy Nodes Acceptance
+- **Eliminated Hardcoded `DOM_MATH` Default (`SubjectTaxonomyHelper.cs`, `ContentGrpcService.cs`, `GetDiagnosticTestQuery.cs`)**:
+  - Updated `SubjectTaxonomyHelper.ResolveDomainCode` to inspect `domainName` first, map canonical GUIDs when domain metadata is omitted, and infer domain codes from `InferSubjectName(chapterName, skillName, "GENERAL")` via `MapSubjectToDomainCode` before returning `"GENERAL"` instead of erroneously defaulting unknown/`GENERAL` skills to `"DOM_MATH"`.
+  - Updated `GetSkillsTree`, `GetExamAnswerKey`, `GetQuestionDetail`, `GetMilestoneQuiz`, and `GetDiagnosticTestQuery` (removing its duplicate local helper) to pass `chapterName` and `skillName` into `ResolveDomainCode`, ensuring skills such as `"Ngữ văn · Cấu trúc câu"` under `GENERAL` resolve cleanly to `DOM_LANG` across every account and class.
+- **Verification**: Extended `ContentGrpcServiceSubjectIsolationTests.cs`; `dotnet test --no-restore` passed **22/22** unit tests (100%).
+
+## [29/11/2026] Official 120-Question V-ACT Mock Exam gRPC Resolution Acceptance
+- **Sentinel Empty-GUID Guard (`MilestoneQuizHelper.cs`, `ContentGrpcService.cs`)**: Replaced raw `Guid.TryParse` on `SkillId` and `ExamId` with `MilestoneQuizHelper.ParseNonEmptyGuid` so passing `Guid.Empty` from `StartMockExamCommandHandler` enters the `ExamId` lookup branch instead of scanning `Skills` for `00000000-0000-0000-0000-000000000000` and returning 0 questions.
+- **Deterministic Exam Order & Real Duration (`SelectOrderedExamQuestions`, `ResolveDurationMinutes`)**: Preserved exact `QuestionOrder` (`1..120`), avoided shuffling or substituting random bank questions for published exams, applied `.AsSplitQuery()`, and surfaced `exam.DurationMinutes` (`150`) instead of `count * 2` (`240`).
+- **Verification**: Added `MilestoneQuizHelperTests.cs`; `dotnet test --no-restore` passed **33/33** unit tests and `V-Eval-Content_Service.API` compiled with **0 errors**.

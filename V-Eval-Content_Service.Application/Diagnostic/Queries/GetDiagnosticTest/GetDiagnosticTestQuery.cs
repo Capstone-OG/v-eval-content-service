@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using V_Eval_Content_Service.Application.Common.Helpers;
 using V_Eval_Content_Service.Application.Common.Interfaces;
 using V_Eval_Content_Service.Application.Common.Models;
 using V_Eval_Content_Service.Application.Diagnostic.DTOs;
@@ -109,7 +110,6 @@ public class GetDiagnosticTestQueryHandler : IRequestHandler<GetDiagnosticTestQu
             var q = eq.Question;
             var domainId = q.Skill?.DomainId ?? Guid.Empty;
             var domainName = q.Skill?.Domain?.Name ?? "Chưa xác định miền";
-            var domainCode = ResolveDomainCode(domainId, domainName);
 
             string chapterName = string.Empty;
             string lessonName = string.Empty;
@@ -127,7 +127,8 @@ public class GetDiagnosticTestQueryHandler : IRequestHandler<GetDiagnosticTestQu
                 }
             }
 
-            var subjectName = InferSubjectName(chapterName, q.Skill?.Name, domainCode);
+            var domainCode = SubjectTaxonomyHelper.ResolveDomainCode(domainId, domainName, chapterName, q.Skill?.Name);
+            var subjectName = SubjectTaxonomyHelper.InferSubjectName(chapterName, q.Skill?.Name, domainCode);
 
             return new DiagnosticQuestionItemDto
             {
@@ -195,45 +196,5 @@ public class GetDiagnosticTestQueryHandler : IRequestHandler<GetDiagnosticTestQu
         };
 
         return Result<DiagnosticExamDto>.Success(resultDto);
-    }
-
-    private static string ResolveDomainCode(Guid domainId, string? domainName)
-    {
-        var id = domainId.ToString().ToLowerInvariant();
-        if (id == "b581ee4c-7277-4be8-a156-c5b20a0a59f6") return "DOM_LANG";
-        if (id == "6f3765db-943e-4810-bf74-d6a8bdc215da") return "DOM_MATH";
-        if (id == "77777777-7777-7777-7777-000000000001") return "DOM_NAT_SCI";
-        if (id == "77777777-7777-7777-7777-000000000002") return "DOM_SOC_SCI";
-
-        var name = (domainName ?? string.Empty).ToLowerInvariant();
-        if (name.Contains("ngôn ngữ")) return "DOM_LANG";
-        if (name.Contains("toán")) return "DOM_MATH";
-        if (name.Contains("tự nhiên")) return "DOM_NAT_SCI";
-        if (name.Contains("xã hội")) return "DOM_SOC_SCI";
-        return "DOM_MATH";
-    }
-
-    private static string InferSubjectName(string? chapterName, string? skillName, string domainCode)
-    {
-        var combined = $"{chapterName} {skillName}".ToLowerInvariant();
-        if (combined.Contains("(toán") || combined.Contains("toán học")) return "Toán học";
-        if (combined.Contains("tư duy logic") || combined.Contains("phân tích số liệu")) return "Tư duy Logic & Số liệu";
-        if (combined.Contains("(tiếng anh") || combined.Contains("tiếng anh") || combined.Contains("english")) return "Tiếng Anh";
-        if (combined.Contains("(ngữ văn") || combined.Contains("ngữ văn") || combined.Contains("tiếng việt")) return "Ngữ văn";
-        if (combined.Contains("(vật lí") || combined.Contains("(vật lý") || combined.Contains("vật lí") || combined.Contains("vật lý")) return "Vật lí";
-        if (combined.Contains("(hóa học") || combined.Contains("(hoá học") || combined.Contains("hóa học") || combined.Contains("hoá học")) return "Hóa học";
-        if (combined.Contains("(sinh học") || combined.Contains("sinh học")) return "Sinh học";
-        if (combined.Contains("(lịch sử") || combined.Contains("lịch sử")) return "Lịch sử";
-        if (combined.Contains("(địa lí") || combined.Contains("(địa lý") || combined.Contains("địa lí") || combined.Contains("địa lý")) return "Địa lí";
-        if (combined.Contains("gdkt") || combined.Contains("kinh tế và pháp luật") || combined.Contains("pháp luật")) return "GDKT & Pháp luật";
-
-        return domainCode switch
-        {
-            "DOM_LANG" => "Ngữ văn",
-            "DOM_MATH" => "Toán học",
-            "DOM_NAT_SCI" => "Vật lí",
-            "DOM_SOC_SCI" => "Lịch sử",
-            _ => "Toán học"
-        };
     }
 }

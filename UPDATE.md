@@ -1,10 +1,10 @@
 # UPDATE - V-EVAL CONTENT SERVICE
 
-## [27/11/2026] - Chọn Ngẫu Nhiên Đề Đánh Giá Đầu Vào Đã Xuất Bản Trong `GetDiagnosticTestQuery`
+## [29/11/2026] - Sửa Tải Đề Thi Thử V-ACT 120 Câu Qua gRPC & Phân Loại Miền Động `GENERAL`
 
-- **Đa Dạng Hóa Đề Kiểm Tra Đầu Vào ([GetDiagnosticTestQuery.cs](./V-Eval-Content_Service.Application/Diagnostic/Queries/GetDiagnosticTest/GetDiagnosticTestQuery.cs))**:
-  - Lọc chặt chỉ lấy các đề thuộc danh mục `DIAGNOSTIC` đã xuất bản (`IsPublished == true`).
-  - Chọn ngẫu nhiên (`Random.Shared.Next(...)`) trong danh sách đề đầu vào chưa hoàn thành thay vì luôn phát cố định đề đầu tiên.
-- **Chuẩn Hóa Dữ Liệu Đề Đầu Vào & Bảng Số Liệu (Supabase `v_eval_content`)**:
-  - Sửa phân loại domain cho 91 kỹ năng Ngôn ngữ bị gắn nhầm sang `DOM_MATH` và chuẩn hóa lại bộ 3 đề `DIAGNOSTIC` (90 câu hỏi độc nhất, đúng phân bổ 5 Việt + 5 Anh + 8 Toán + 6 KHTN + 6 KHXH).
-  - Chuẩn hóa toàn bộ 19 câu hỏi chứa bảng dạng văn bản sang chuẩn Markdown Table.
+- **Sửa lỗi gRPC `GetMilestoneQuiz` nhận nhầm `Guid.Empty` làm `SkillId` khiến trả rỗng đề 120 câu ([MilestoneQuizHelper.cs](./V-Eval-Content_Service.Application/Common/Helpers/MilestoneQuizHelper.cs), [ContentGrpcService.cs](./V-Eval-Content_Service.API/Services/ContentGrpcService.cs))**:
+  - Bổ sung `MilestoneQuizHelper.ParseNonEmptyGuid` để `Guid.Empty` từ `StartMockExam` đi đúng nhánh tải `ExamQuestions` theo `ExamId`.
+  - Dùng `SelectOrderedExamQuestions` giữ nguyên thứ tự `QuestionOrder` (`1..120`) không xáo trộn ngẫu nhiên hay thay thế câu ngoài đề, kèm `ResolveDurationMinutes` lấy thời lượng thực tế (`150` phút) từ `MockExams`.
+- **Sửa phân loại miền động `GENERAL` ([SubjectTaxonomyHelper.cs](./V-Eval-Content_Service.Application/Common/Helpers/SubjectTaxonomyHelper.cs), [ContentGrpcService.cs](./V-Eval-Content_Service.API/Services/ContentGrpcService.cs), [GetDiagnosticTestQuery.cs](./V-Eval-Content_Service.Application/Diagnostic/Queries/GetDiagnosticTest/GetDiagnosticTestQuery.cs))**:
+  - Loại bỏ fallback cứng `return "DOM_MATH"`; tự suy luận miền từ tên môn/chương/kỹ năng thực tế.
+- **Kiểm thử mới nhất**: Bổ sung [MilestoneQuizHelperTests.cs](./V-Eval-Content_Service.Tests/Helpers/MilestoneQuizHelperTests.cs); `dotnet test --no-restore` đạt **33/33 Passed** (`0` lỗi); `V-Eval-Content_Service.API` build **0 lỗi**.
