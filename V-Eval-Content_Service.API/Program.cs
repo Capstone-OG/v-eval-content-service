@@ -9,6 +9,7 @@ using V_Eval_Content_Service.Application.Common.Behaviors;
 using V_Eval_Content_Service.Application.Common.Interfaces;
 using V_Eval_Content_Service.Application.Diagnostic.Queries.GetDiagnosticTest;
 using V_Eval_Content_Service.Infrastructure.Persistence;
+using V_Eval_Content_Service.Infrastructure.Persistence.Repositories;
 using V_Eval_Content_Service.Infrastructure.Persistence.Seeds;
 
 using V_Eval_Content_Service.Application.Common.Converters;
@@ -62,8 +63,9 @@ builder.Services.AddDbContext<ContentDbContext>(options =>
 
 builder.Services.AddMemoryCache();
 
-// 4. Đăng ký Dependency Injection cho IContentDbContext
+// 4. Đăng ký Dependency Injection cho IContentDbContext & Repositories
 builder.Services.AddScoped<IContentDbContext>(provider => provider.GetRequiredService<ContentDbContext>());
+builder.Services.AddScoped<ITextbookRevisionRepository, TextbookRevisionRepository>();
 
 // 5. Đăng ký FluentValidation
 builder.Services.AddValidatorsFromAssembly(typeof(GetDiagnosticTestQuery).Assembly);

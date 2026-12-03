@@ -18,6 +18,7 @@ namespace V_Eval_Content_Service.Infrastructure.Persistence
         public DbSet<MockExam> MockExams { get; set; } = null!;
         public DbSet<ExamQuestion> ExamQuestions { get; set; } = null!;
         public DbSet<SkillPrerequisite> SkillPrerequisites { get; set; } = null!;
+        public DbSet<TextbookRevisionDraft> TextbookRevisionDrafts { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -173,6 +174,45 @@ namespace V_Eval_Content_Service.Infrastructure.Persistence
                     .WithMany(p => p.DependentSkills)
                     .HasForeignKey(d => d.PrerequisiteId)
                     .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<TextbookRevisionDraft>(entity =>
+            {
+                entity.ToTable("TextbookRevisionDrafts");
+                entity.HasKey(e => e.RevisionId);
+                entity.Property(e => e.RevisionId).HasColumnName("revision_id").HasDefaultValueSql("gen_random_uuid()");
+                entity.Property(e => e.SourceId).HasColumnName("source_id").IsRequired();
+                entity.Property(e => e.FileName).HasColumnName("file_name").IsRequired();
+                entity.Property(e => e.SubjectCode).HasColumnName("subject_code").HasMaxLength(50).IsRequired();
+                entity.Property(e => e.Grade).HasColumnName("grade");
+                entity.Property(e => e.ChapterTitle).HasColumnName("chapter_title").IsRequired();
+                entity.Property(e => e.LessonTitle).HasColumnName("lesson_title").IsRequired();
+                entity.Property(e => e.PatternName).HasColumnName("pattern_name").IsRequired();
+                entity.Property(e => e.TargetKey).HasColumnName("target_key").IsRequired();
+                entity.Property(e => e.SkillId).HasColumnName("skill_id");
+                entity.Property(e => e.TargetSection).HasColumnName("target_section").HasMaxLength(20).IsRequired();
+                entity.Property(e => e.VersionNumber).HasColumnName("version_number").HasDefaultValue(1);
+                entity.Property(e => e.BaselineVersionId).HasColumnName("baseline_version_id");
+                entity.Property(e => e.OriginalTheory).HasColumnName("original_theory").IsRequired();
+                entity.Property(e => e.OriginalMethod).HasColumnName("original_method").IsRequired();
+                entity.Property(e => e.ProposedTheory).HasColumnName("proposed_theory").IsRequired();
+                entity.Property(e => e.ProposedMethod).HasColumnName("proposed_method").IsRequired();
+                entity.Property(e => e.ChangeSummary).HasColumnName("change_summary").IsRequired();
+                entity.Property(e => e.Status).HasColumnName("status").HasMaxLength(30).IsRequired();
+                entity.Property(e => e.IsActive).HasColumnName("is_active").HasDefaultValue(false);
+                entity.Property(e => e.TeacherId).HasColumnName("teacher_id").IsRequired();
+                entity.Property(e => e.TeacherName).HasColumnName("teacher_name").IsRequired();
+                entity.Property(e => e.ReviewedByDirectorId).HasColumnName("reviewed_by_director_id");
+                entity.Property(e => e.DirectorName).HasColumnName("director_name");
+                entity.Property(e => e.ReviewNotes).HasColumnName("review_notes");
+                entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("now()");
+                entity.Property(e => e.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("now()");
+                entity.Property(e => e.SubmittedAt).HasColumnName("submitted_at");
+                entity.Property(e => e.ReviewedAt).HasColumnName("reviewed_at");
+
+                entity.HasIndex(e => new { e.SourceId, e.TargetKey });
+                entity.HasIndex(e => e.Status);
+                entity.HasIndex(e => e.TeacherId);
             });
 
             base.OnModelCreating(modelBuilder);

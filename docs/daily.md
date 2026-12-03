@@ -1,5 +1,18 @@
 # NHẬT KÝ KIỂM TRA TIẾN ĐỘ VẬN HÀNH (DAILY CHECK LOG) - CONTENT SERVICE
 
+## [03/12/2026] - Quy Trình Bản Nháp Chỉnh Sửa SGK Từ Giảng Viên & Phê Duyệt / Lưu Trữ Phiên Bản (`TextbookRevisionDrafts`, `TextbookRevisionsController`)
+
+- **Bảng & Entity Phiên Bản Chỉnh Sửa SGK ([`TextbookRevisionDraft.cs`](../V-Eval-Content_Service.Domain/Entities/TextbookRevisionDraft.cs), [`ContentDbContext.cs`](../V-Eval-Content_Service.Infrastructure/Persistence/ContentDbContext.cs), [`SQL.sql`](../../../docs/SQL/SQL.sql))**:
+  - Tạo bảng `v_eval_content."TextbookRevisionDrafts"` với các trạng thái `DRAFT`, `PENDING_REVIEW`, `APPROVED`, `ARCHIVED`, `REJECTED`, số phiên bản tuần tự `VersionNumber`, liên kết gốc `BaselineVersionId`, cờ hiệu lực `IsActive` và ảnh chụp trước/sau (`OriginalTheory`, `OriginalMethod`, `ProposedTheory`, `ProposedMethod`).
+- **Repository & Chuỗi CQRS Có Bảo Toàn Phiên Bản Cũ ([`TextbookRevisionRepository.cs`](../V-Eval-Content_Service.Infrastructure/Persistence/Repositories/TextbookRevisionRepository.cs), [`TextbookRevisionMapper.cs`](../V-Eval-Content_Service.Application/TextbookRevisions/TextbookRevisionMapper.cs))**:
+  - Tự kiểm tra tạo bảng an toàn `CREATE TABLE IF NOT EXISTS` khi truy vấn lần đầu; khi Giám đốc Học thuật phê duyệt (`ReviewTextbookRevisionCommand`) hoặc khôi phục (`RollbackTextbookRevisionCommand`), phiên bản đang hiệu lực trước đó luôn được chuyển sang `ARCHIVED` (`IsActive = false`) thay vì ghi đè mất dữ liệu, đồng thời đồng bộ nội dung mới xuống `Materials` nếu có `SkillId`.
+  - Triệt tiêu lỗ hổng Giảng viên sửa đè trực tiếp tài liệu chính thức: chỉ `ACADEMIC_DIRECTOR` mới được gọi `POST /review` và `POST /rollback` (`403 Forbidden` cho non-director), còn Học viên bị chặn `403 Forbidden` ở endpoint bản nháp (`SaveTextbookDraftCommand`).
+- **REST APIs & Xác Thực Caller ([`ApiControllerBase.cs`](../V-Eval-Content_Service.API/Controllers/Base/ApiControllerBase.cs), [`TextbookRevisionsController.cs`](../V-Eval-Content_Service.API/Controllers/TextbookRevisionsController.cs))**:
+  - Expose 8 endpoint dưới `/api/content/textbook-revisions`: `GET active`, `GET my-drafts`, `GET queue`, `GET history`, `POST draft`, `POST {revisionId}/submit`, `POST {revisionId}/review`, `POST {revisionId}/rollback`, kèm xóa cache `ContentCacheKeys.InvalidateCatalog` khi duyệt/rollback.
+- **Kiểm Thử**: Thêm [`TextbookRevisionWorkflowTests.cs`](../V-Eval-Content_Service.Tests/TextbookRevisions/TextbookRevisionWorkflowTests.cs); `dotnet test` đạt **38/38 Passed** (`0` lỗi); `dotnet build` cho `V-Eval-Content_Service.API` đạt **0 Error(s)**.
+
+---
+
 ## [29/11/2026] - Sửa Lỗi `Guid.Empty` Ở `GetMilestoneQuiz` Làm Mất Đề Thi Thử V-ACT 120 Câu (`MilestoneQuizHelper`, `ContentGrpcService`)
 
 - **Loại Bỏ Lỗi Parse `Guid.Empty` Thành SkillId ([`MilestoneQuizHelper.cs`](../V-Eval-Content_Service.Application/Common/Helpers/MilestoneQuizHelper.cs), [`ContentGrpcService.cs`](../V-Eval-Content_Service.API/Services/ContentGrpcService.cs))**:
