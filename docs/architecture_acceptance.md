@@ -402,3 +402,15 @@ To avoid architectural ambiguity, the system establishes a clear dual ingestion 
 - **Sentinel Empty-GUID Guard (`MilestoneQuizHelper.cs`, `ContentGrpcService.cs`)**: Replaced raw `Guid.TryParse` on `SkillId` and `ExamId` with `MilestoneQuizHelper.ParseNonEmptyGuid` so passing `Guid.Empty` from `StartMockExamCommandHandler` enters the `ExamId` lookup branch instead of scanning `Skills` for `00000000-0000-0000-0000-000000000000` and returning 0 questions.
 - **Deterministic Exam Order & Real Duration (`SelectOrderedExamQuestions`, `ResolveDurationMinutes`)**: Preserved exact `QuestionOrder` (`1..120`), avoided shuffling or substituting random bank questions for published exams, applied `.AsSplitQuery()`, and surfaced `exam.DurationMinutes` (`150`) instead of `count * 2` (`240`).
 - **Verification**: Added `MilestoneQuizHelperTests.cs`; `dotnet test --no-restore` passed **33/33** unit tests and `V-Eval-Content_Service.API` compiled with **0 errors**.
+
+---
+
+## [03/12/2026] Versioned Textbook Draft & Academic Director Approval Workflow Acceptance
+- **Architectural Rationale**: Previously, textbook theory/method edits in Web Client mutated shared browser state directly regardless of role, allowing an unapproved Teacher edit to affect the live view of Academic Director sessions on the same machine and overwriting prior text without an audit trail.
+- **Persistent Versioned Schema (`TextbookRevisionDraft.cs`, `ContentDbContext.cs`, `SQL.sql`)**:
+  - Added table `v_eval_content."TextbookRevisionDrafts"` tracking sequential `VersionNumber`, `BaselineVersionId`, before/after snapshots (`OriginalTheory`, `OriginalMethod`, `ProposedTheory`, `ProposedMethod`), lifecycle `Status` (`DRAFT`, `PENDING_REVIEW`, `APPROVED`, `ARCHIVED`, `REJECTED`), and `IsActive`.
+- **Non-Destructive Approval & Rollback Architecture (`TextbookRevisionRepository.cs`, `TextbookRevisionMapper.cs`, CQRS Commands & Queries)**:
+  - Teachers save isolated drafts (`POST /api/content/textbook-revisions/draft`) and explicitly submit (`POST /{id}/submit`) without altering active official content (`STUDENT` requests receive `403 Forbidden`).
+  - Only Academic Directors may execute `POST /{id}/review` or `POST /{id}/rollback`: approving a new proposal increments `VersionNumber`, archives any currently active `APPROVED` revision into `ARCHIVED` (`IsActive = false`) so prior versions are preserved rather than overwritten, syncs approved material text when `SkillId` is bound, and invalidates catalog cache (`ContentCacheKeys.InvalidateCatalog`).
+  - Rolling back an `ARCHIVED` version (or restoring the original snapshot) creates a new active audit version (`vN+1`) while archiving the current live version, preserving complete history.
+- **Verification**: Added 5 unit tests in [`TextbookRevisionWorkflowTests.cs`](../V-Eval-Content_Service.Tests/TextbookRevisions/TextbookRevisionWorkflowTests.cs); `dotnet test` passed **38/38** tests (`0` failures, `0` skipped) and `V-Eval-Content_Service.API` compiled with **0 Error(s)**.

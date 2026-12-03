@@ -15,6 +15,7 @@ namespace V_Eval_Content_Service.Application.Common.Interfaces
         DbSet<MockExam> MockExams { get; }
         DbSet<ExamQuestion> ExamQuestions { get; }
         DbSet<SkillPrerequisite> SkillPrerequisites { get; }
+        DbSet<TextbookRevisionDraft> TextbookRevisionDrafts { get; }
 
         Task<int> SaveChangesAsync(CancellationToken cancellationToken);
     }
