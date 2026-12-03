@@ -32,9 +32,17 @@ namespace V_Eval_Content_Service.Application.TextbookRevisions
             return upper switch
             {
                 "METHOD" => "METHOD",
+                "EXERCISES" or "QUESTIONS" => "EXERCISES",
                 "BOTH" => "BOTH",
+                "ALL" => "ALL",
                 _ => "THEORY"
             };
+        }
+
+        public static string NormalizeExercisesJson(string? raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return "[]";
+            return raw.Trim();
         }
 
         public static int GetNextVersionNumber(
@@ -96,7 +104,9 @@ namespace V_Eval_Content_Service.Application.TextbookRevisions
             e.CreatedAt,
             e.UpdatedAt,
             e.SubmittedAt,
-            e.ReviewedAt
+            e.ReviewedAt,
+            NormalizeExercisesJson(e.OriginalExercisesJson),
+            NormalizeExercisesJson(e.ProposedExercisesJson)
         );
     }
 }

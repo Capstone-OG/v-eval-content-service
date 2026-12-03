@@ -52,6 +52,10 @@ namespace V_Eval_Content_Service.Application.TextbookRevisions.Commands.Rollback
             var restoredMethod = command.Request.UseOriginalSnapshot
                 ? referenceRevision.OriginalMethod
                 : referenceRevision.ProposedMethod;
+            var restoredExercisesJson = TextbookRevisionMapper.NormalizeExercisesJson(
+                command.Request.UseOriginalSnapshot
+                    ? referenceRevision.OriginalExercisesJson
+                    : referenceRevision.ProposedExercisesJson);
 
             // Lưu trữ phiên bản đang chạy hiện tại sang ARCHIVED để không bao giờ mất lịch sử
             TextbookRevisionMapper.ArchiveActiveRevisions(history);
@@ -82,8 +86,10 @@ namespace V_Eval_Content_Service.Application.TextbookRevisions.Commands.Rollback
                 BaselineVersionId = currentActive?.RevisionId ?? referenceRevision.RevisionId,
                 OriginalTheory = currentActive?.ProposedTheory ?? referenceRevision.ProposedTheory,
                 OriginalMethod = currentActive?.ProposedMethod ?? referenceRevision.ProposedMethod,
+                OriginalExercisesJson = TextbookRevisionMapper.NormalizeExercisesJson(currentActive?.ProposedExercisesJson ?? referenceRevision.ProposedExercisesJson),
                 ProposedTheory = restoredTheory,
                 ProposedMethod = restoredMethod,
+                ProposedExercisesJson = restoredExercisesJson,
                 ChangeSummary = string.IsNullOrWhiteSpace(command.Request.Reason) ? label : $"{label}: {command.Request.Reason.Trim()}",
                 Status = "APPROVED",
                 IsActive = true,
