@@ -214,3 +214,8 @@
 ### [24/11/2026 - Cập nhật chiều] Khóa & Mở khóa câu hỏi bị gắn cờ trực tiếp trên CSDL
 - Bổ sung `IsFlagged`, `FlagReason`, `FlaggedAt` trong `Question.cs`, `ContentDbContext.cs` & auto `ALTER TABLE` tại `Program.cs`.
 - Bổ sung API `/api/content/questions/flagged`, `/flag`, `/unflag` trong `QuestionsController.cs` và lọc `!q.IsFlagged` tại `ContentGrpcService.cs` & `GetQuestionsBySkillQueryHandler.cs`.
+
+
+## [03/12/2026]
+- Mở rộng `TextbookRevisionDraft` (`original_exercises_json`, `proposed_exercises_json`), `TextbookRevisionMapper` (`THEORY | METHOD | EXERCISES | BOTH | ALL`), `SaveTextbookDraftCommand`, `RollbackTextbookRevisionCommand`, `ContentDbContext` và `TextbookRevisionRepository` để hỗ trợ đầy đủ quy trình đề xuất chỉnh sửa 3 phần SGK (Lý thuyết, Ví dụ & Phương pháp, Câu hỏi & Bài tập).
+- Đồng bộ schema `v_eval_content."TextbookRevisionDrafts"` lên Supabase (31 cột).

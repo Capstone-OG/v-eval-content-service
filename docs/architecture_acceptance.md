@@ -414,3 +414,8 @@ To avoid architectural ambiguity, the system establishes a clear dual ingestion 
   - Only Academic Directors may execute `POST /{id}/review` or `POST /{id}/rollback`: approving a new proposal increments `VersionNumber`, archives any currently active `APPROVED` revision into `ARCHIVED` (`IsActive = false`) so prior versions are preserved rather than overwritten, syncs approved material text when `SkillId` is bound, and invalidates catalog cache (`ContentCacheKeys.InvalidateCatalog`).
   - Rolling back an `ARCHIVED` version (or restoring the original snapshot) creates a new active audit version (`vN+1`) while archiving the current live version, preserving complete history.
 - **Verification**: Added 5 unit tests in [`TextbookRevisionWorkflowTests.cs`](../V-Eval-Content_Service.Tests/TextbookRevisions/TextbookRevisionWorkflowTests.cs); `dotnet test` passed **38/38** tests (`0` failures, `0` skipped) and `V-Eval-Content_Service.API` compiled with **0 Error(s)**.
+
+
+## [03/12/2026] 3-Part Textbook Revision Persistence Acceptance
+- Extended `v_eval_content."TextbookRevisionDrafts"` with `original_exercises_json` and `proposed_exercises_json` (`text NOT NULL DEFAULT '[]'`) across Domain, Application DTOs/Commands, EF Core mapping, idempotent repository auto-migration, and live Supabase.
+- Preserved strict maker-checker isolation: teachers can only save/submit drafts (`DRAFT` / `PENDING_REVIEW`), while only Academic Directors can approve, archive, or rollback revisions across all three textbook sections.

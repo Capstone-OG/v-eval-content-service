@@ -19,7 +19,7 @@ namespace V_Eval_Content_Service.Domain.Entities
         public string TargetKey { get; set; } = string.Empty;
         public Guid? SkillId { get; set; }
 
-        /// <summary>THEORY | METHOD | BOTH</summary>
+        /// <summary>THEORY | METHOD | EXERCISES | BOTH | ALL</summary>
         public string TargetSection { get; set; } = "THEORY";
 
         public int VersionNumber { get; set; } = 1;
@@ -28,10 +28,12 @@ namespace V_Eval_Content_Service.Domain.Entities
         // Snapshot toàn bộ nội dung bản trước đó (giữ nguyên làm đối chiếu / khôi phục)
         public string OriginalTheory { get; set; } = string.Empty;
         public string OriginalMethod { get; set; } = string.Empty;
+        public string OriginalExercisesJson { get; set; } = "[]";
 
         // Nội dung bản mới đề xuất / đã phê duyệt
         public string ProposedTheory { get; set; } = string.Empty;
         public string ProposedMethod { get; set; } = string.Empty;
+        public string ProposedExercisesJson { get; set; } = "[]";
 
         public string ChangeSummary { get; set; } = string.Empty;
 

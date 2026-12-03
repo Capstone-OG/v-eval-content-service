@@ -31,7 +31,9 @@ namespace V_Eval_Content_Service.Application.TextbookRevisions.DTOs
         DateTime CreatedAt,
         DateTime UpdatedAt,
         DateTime? SubmittedAt,
-        DateTime? ReviewedAt
+        DateTime? ReviewedAt,
+        string OriginalExercisesJson = "[]",
+        string ProposedExercisesJson = "[]"
     );
 
     public record SaveTextbookDraftRequestDto(
@@ -52,7 +54,9 @@ namespace V_Eval_Content_Service.Application.TextbookRevisions.DTOs
         string? ChangeSummary,
         bool SubmitForReview = false,
         Guid? DraftRevisionId = null,
-        string? TeacherName = null
+        string? TeacherName = null,
+        string? OriginalExercisesJson = null,
+        string? ProposedExercisesJson = null
     );
 
     public record ReviewTextbookRevisionRequestDto(
