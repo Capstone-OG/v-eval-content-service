@@ -1,5 +1,12 @@
 # NHẬT KÝ KIỂM TRA TIẾN ĐỘ VẬN HÀNH (DAILY CHECK LOG) - CONTENT SERVICE
 
+## [05/12/2026] - Trả Về `PassageContent` & `PassageImageUrl` Trong API Chi Tiết Câu Hỏi (`GetQuestionById`)
+
+- **Ánh Xạ Đầy Đủ Ngữ Liệu Đọc Hiểu & Ảnh Ngữ Liệu ([`QuestionDtos.cs`](../V-Eval-Content_Service.Application/Questions/DTOs/QuestionDtos.cs), [`GetQuestionByIdQueryHandler.cs`](../V-Eval-Content_Service.Application/Questions/Queries/GetQuestionById/GetQuestionByIdQueryHandler.cs))**:
+  - Bổ sung `PassageContent` và `PassageImageUrl` vào `QuestionDetailDto` và ánh xạ từ `question.Passage?.Content` / `question.Passage?.ImageUrl` trong `GetQuestionByIdQueryHandler` (trước đây chỉ trả `PassageTitle`), giúp hiển thị đầy đủ đoạn văn và bảng số liệu trên Sổ tay lỗi sai SM-2.
+
+---
+
 ## [03/12/2026] - Quy Trình Bản Nháp Chỉnh Sửa SGK Từ Giảng Viên & Phê Duyệt / Lưu Trữ Phiên Bản (`TextbookRevisionDrafts`, `TextbookRevisionsController`)
 
 - **Bảng & Entity Phiên Bản Chỉnh Sửa SGK ([`TextbookRevisionDraft.cs`](../V-Eval-Content_Service.Domain/Entities/TextbookRevisionDraft.cs), [`ContentDbContext.cs`](../V-Eval-Content_Service.Infrastructure/Persistence/ContentDbContext.cs), [`SQL.sql`](../../../docs/SQL/SQL.sql))**:

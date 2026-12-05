@@ -419,3 +419,9 @@ To avoid architectural ambiguity, the system establishes a clear dual ingestion 
 ## [03/12/2026] 3-Part Textbook Revision Persistence Acceptance
 - Extended `v_eval_content."TextbookRevisionDrafts"` with `original_exercises_json` and `proposed_exercises_json` (`text NOT NULL DEFAULT '[]'`) across Domain, Application DTOs/Commands, EF Core mapping, idempotent repository auto-migration, and live Supabase.
 - Preserved strict maker-checker isolation: teachers can only save/submit drafts (`DRAFT` / `PENDING_REVIEW`), while only Academic Directors can approve, archive, or rollback revisions across all three textbook sections.
+
+---
+
+## [05/12/2026] - Reading Passage Content & Image Propagation in `GetQuestionById`
+
+- Extended `QuestionDetailDto` (`QuestionDtos.cs`) with `PassageContent` and `PassageImageUrl` and mapped them from `question.Passage` in `GetQuestionByIdQueryHandler.cs`, resolving missing reading passages and data tables when inspecting or reviewing questions in the Mistake Notebook.

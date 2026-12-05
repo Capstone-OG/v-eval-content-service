@@ -91,3 +91,5 @@
 
 
 | 03/12/2026 | Textbook Revisions 3-Part Support (Theory + Method + Exercises JSON) | Hoàn thành (100%) | Bổ sung cột `original_exercises_json` & `proposed_exercises_json` trong Domain/EF/Repository/Supabase; hỗ trợ lưu nháp, duyệt và rollback cả 3 phần |
+
+| 05/12/2026 | Trả Về `PassageContent` & `PassageImageUrl` Trong `GetQuestionById` (`QuestionDtos.cs`, `GetQuestionByIdQueryHandler.cs`) | Hoàn thành (100%) | Bổ sung ánh xạ nội dung đoạn văn & ảnh ngữ liệu vào `QuestionDetailDto` phục vụ hiển thị đầy đủ ngữ liệu đọc hiểu trên Sổ tay lỗi sai & Ôn tập SM-2 |
