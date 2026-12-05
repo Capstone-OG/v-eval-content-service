@@ -1,10 +1,8 @@
 # CẬP NHẬT TIẾN ĐỘ - V-EVAL CONTENT SERVICE
 
-## [03/12/2026] - Quy Trình Bản Nháp Chỉnh Sửa SGK Từ Giảng Viên & Phê Duyệt / Lưu Trữ Phiên Bản (`TextbookRevisionDrafts`, `TextbookRevisionsController`)
+## [05/12/2026] - Chống Nhận Nhầm `"tính chất vật lí"` Của Hóa Học Sang Vật Lí (`SubjectTaxonomyHelper`)
 
-- **Cơ Sở Dữ Liệu & Domain ([TextbookRevisionDraft.cs](./V-Eval-Content_Service.Domain/Entities/TextbookRevisionDraft.cs), [ContentDbContext.cs](./V-Eval-Content_Service.Infrastructure/Persistence/ContentDbContext.cs), [SQL.sql](../../docs/SQL/SQL.sql))**:
-  - Thêm bảng `v_eval_content."TextbookRevisionDrafts"` và 3 chỉ mục lưu vòng đời bản nháp chỉnh sửa SGK (`DRAFT`, `PENDING_REVIEW`, `APPROVED`, `ARCHIVED`, `REJECTED`), ảnh chụp nội dung trước/sau (`Original*`/`Proposed*`), số phiên bản `VersionNumber` và cờ hiệu lực `IsActive`.
-- **Application CQRS, Repository & REST API ([TextbookRevisionRepository.cs](./V-Eval-Content_Service.Infrastructure/Persistence/Repositories/TextbookRevisionRepository.cs), [TextbookRevisionsController.cs](./V-Eval-Content_Service.API/Controllers/TextbookRevisionsController.cs), [ApiControllerBase.cs](./V-Eval-Content_Service.API/Controllers/Base/ApiControllerBase.cs))**:
-  - Cung cấp 8 endpoints `/api/content/textbook-revisions/*` (`active`, `my-drafts`, `queue`, `history`, `draft`, `submit`, `review`, `rollback`) cùng phân quyền theo `X-User-Role` / JWT claims.
-  - Phê duyệt hoặc khôi phục luôn chuyển bản hiệu lực cũ sang `ARCHIVED` (`IsActive = false`) để lưu trữ vĩnh viễn và đồng bộ ngược xuống `Materials` khi có `SkillId`, đồng thời xóa cache `ContentCacheKeys.InvalidateCatalog`.
-- **Kiểm Thử**: `dotnet test` ([TextbookRevisionWorkflowTests.cs](./V-Eval-Content_Service.Tests/TextbookRevisions/TextbookRevisionWorkflowTests.cs)) đạt **38/38 Passed**, `V-Eval-Content_Service.API` build **0 Error(s)**.
+- **Phân Loại Môn Học Thực Tế Không Hardcode ([SubjectTaxonomyHelper.cs](./V-Eval-Content_Service.Application/Common/Helpers/SubjectTaxonomyHelper.cs))**:
+  - Loại bỏ cụm `"tính chất vật lí"` / `"tính chất vật lý"` trước khi kiểm tra từ khóa môn `Vật lí` trong `InferSubjectName`, đồng thời ưu tiên nhận diện các chuyên đề Hóa học (`polymer`, `tơ tự nhiên`, `tơ tổng hợp`, `ester`) trước từ khóa trần `vật lí`.
+  - Khắc phục triệt để tình trạng các câu hỏi Hóa học (`Khái niệm, phân loại, danh pháp và tính chất vật lí của polymer`) bị đếm nhầm sang môn `Vật lí` trên Bản đồ 7 môn kết quả đầu vào.
+- **Kiểm Thử**: Bổ sung 2 test hồi quy trong [ContentGrpcServiceSubjectIsolationTests.cs](./V-Eval-Content_Service.Tests/Services/ContentGrpcServiceSubjectIsolationTests.cs); `dotnet test` đạt **40/40 Passed** (`0` Failed); `V-Eval-Content_Service.API` compile **0 Error(s)**.

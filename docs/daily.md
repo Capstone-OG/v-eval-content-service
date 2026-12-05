@@ -1,5 +1,13 @@
 # NHẬT KÝ KIỂM TRA TIẾN ĐỘ VẬN HÀNH (DAILY CHECK LOG) - CONTENT SERVICE
 
+## [05/12/2026] - Chống Nhận Nhầm `"tính chất vật lí"` Của Hóa Học Sang Vật Lí (`SubjectTaxonomyHelper`)
+
+- **Sửa Luật Phân Loại Môn Học Trong [`SubjectTaxonomyHelper.cs`](../V-Eval-Content_Service.Application/Common/Helpers/SubjectTaxonomyHelper.cs)**:
+  - Chuẩn hóa loại bỏ cụm `"tính chất vật lí"` / `"tính chất vật lý"` trước khi khớp từ khóa `"vật lí"` trong `InferSubjectName`, đồng thời kiểm tra từ khóa chuyên đề Hóa học (`polymer`, `tơ tự nhiên`, `tơ tổng hợp`, `ester`, `hóa học`) trước từ khóa trần `"vật lí"`, bảo đảm các câu hỏi Hóa học không bị gán nhầm `SubjectName = "Vật lí"` khi `ContentGrpcService` tổng hợp `ExamAnswerKey`.
+- **Kiểm Thử**: Thêm test hồi quy trong [`ContentGrpcServiceSubjectIsolationTests.cs`](../V-Eval-Content_Service.Tests/Services/ContentGrpcServiceSubjectIsolationTests.cs); `dotnet test` đạt **40/40 Passed** (`0` lỗi); `dotnet build` cô lập cho `V-Eval-Content_Service.API` đạt **0 Error(s)** (`8` warnings có sẵn tại `UpdatePatternCommand.cs`).
+
+---
+
 ## [03/12/2026] - Quy Trình Bản Nháp Chỉnh Sửa SGK Từ Giảng Viên & Phê Duyệt / Lưu Trữ Phiên Bản (`TextbookRevisionDrafts`, `TextbookRevisionsController`)
 
 - **Bảng & Entity Phiên Bản Chỉnh Sửa SGK ([`TextbookRevisionDraft.cs`](../V-Eval-Content_Service.Domain/Entities/TextbookRevisionDraft.cs), [`ContentDbContext.cs`](../V-Eval-Content_Service.Infrastructure/Persistence/ContentDbContext.cs), [`SQL.sql`](../../../docs/SQL/SQL.sql))**:

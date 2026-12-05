@@ -12,6 +12,8 @@ public class ContentGrpcServiceSubjectIsolationTests
     [InlineData("Chương 1: Tiếng Việt thực hành (Ngữ văn - Lớp 10)", "Thành ngữ và tục ngữ dân gian", "DOM_LANG", "Ngữ văn")]
     [InlineData("Chương 3: Modal Verbs, Conditionals & Subjunctive (Tiếng Anh - Lớp 10)", "Past perfect subjunctive", "DOM_LANG", "Tiếng Anh")]
     [InlineData("Chương 5: Điện phân và pin điện (Hóa học - Lớp 12)", "Bán phản ứng anot và catot", "DOM_NAT_SCI", "Hóa học")]
+    [InlineData("Chương 4: Polymer", "Khái niệm, phân loại, danh pháp và tính chất vật lí của polymer", "DOM_NAT_SCI", "Hóa học")]
+    [InlineData("Chương 1: Ester - Lipid (Hóa học - Lớp 12)", "Tính chất vật lí và tính chất hóa học của ester", "DOM_NAT_SCI", "Hóa học")]
     [InlineData("Chương 2: Dao động cơ (Vật lí - Lớp 12)", "Con lắc đơn", "DOM_NAT_SCI", "Vật lí")]
     [InlineData("Chương 4: Phong trào Cần Vương (Lịch sử - Lớp 11)", "Khởi nghĩa Hương Khê", "DOM_SOC_SCI", "Lịch sử")]
     [InlineData("Chương 1: Bản đồ và phương pháp bản đồ (Địa lí - Lớp 10)", "Hệ toạ độ địa lý", "DOM_SOC_SCI", "Địa lí")]

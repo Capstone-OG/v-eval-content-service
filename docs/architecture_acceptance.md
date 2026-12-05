@@ -414,3 +414,9 @@ To avoid architectural ambiguity, the system establishes a clear dual ingestion 
   - Only Academic Directors may execute `POST /{id}/review` or `POST /{id}/rollback`: approving a new proposal increments `VersionNumber`, archives any currently active `APPROVED` revision into `ARCHIVED` (`IsActive = false`) so prior versions are preserved rather than overwritten, syncs approved material text when `SkillId` is bound, and invalidates catalog cache (`ContentCacheKeys.InvalidateCatalog`).
   - Rolling back an `ARCHIVED` version (or restoring the original snapshot) creates a new active audit version (`vN+1`) while archiving the current live version, preserving complete history.
 - **Verification**: Added 5 unit tests in [`TextbookRevisionWorkflowTests.cs`](../V-Eval-Content_Service.Tests/TextbookRevisions/TextbookRevisionWorkflowTests.cs); `dotnet test` passed **38/38** tests (`0` failures, `0` skipped) and `V-Eval-Content_Service.API` compiled with **0 Error(s)**.
+
+---
+
+## [05/12/2026] Chemistry Physical-Properties Taxonomy Isolation Acceptance (`SubjectTaxonomyHelper.cs`)
+- **Fixed False Physics Classification (`SubjectTaxonomyHelper.InferSubjectName`)**: Neutralized `"tính chất vật lí"` / `"tính chất vật lý"` phrases prior to matching physics keywords and evaluated explicit Chemistry domains (`polymer`, `tơ`, `ester`, `hóa học`) ahead of bare `"vật lí"`, preventing Chemistry diagnostic items from reporting under `"Vật lí"` on subject breakdowns.
+- **Verification**: Added regression cases in [`ContentGrpcServiceSubjectIsolationTests.cs`](../V-Eval-Content_Service.Tests/Services/ContentGrpcServiceSubjectIsolationTests.cs); `dotnet test` passed **40/40** tests (`0` failures, `0` skipped); isolated `V-Eval-Content_Service.API` build succeeded with **0 Error(s)** (`8` pre-existing warnings in `UpdatePatternCommand.cs`).
