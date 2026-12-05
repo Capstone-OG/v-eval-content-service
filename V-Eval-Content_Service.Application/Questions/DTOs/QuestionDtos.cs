@@ -63,6 +63,8 @@ public class QuestionDetailDto
     public string DomainCode { get; set; } = string.Empty;
     public Guid? PassageId { get; set; }
     public string? PassageTitle { get; set; }
+    public string? PassageContent { get; set; }
+    public string? PassageImageUrl { get; set; }
     public int DifficultyLevel { get; set; }
     public string DifficultyName { get; set; } = string.Empty;
     public string ContentLatex { get; set; } = string.Empty;
