@@ -98,6 +98,8 @@ namespace V_Eval_Content_Service.Infrastructure.Persistence
                 entity.Property(e => e.SkillId).HasColumnName("skill_id").IsRequired();
                 entity.Property(e => e.PassageId).HasColumnName("passage_id");
                 entity.Property(e => e.DifficultyLevel).HasColumnName("difficulty_level").IsRequired();
+                entity.Property(e => e.ItemDiscriminationA).HasColumnName("item_discrimination_a").HasDefaultValue(1.2).IsRequired();
+                entity.Property(e => e.DiscriminationReason).HasColumnName("discrimination_reason");
                 entity.Property(e => e.ContentLatex).HasColumnName("content_latex").IsRequired();
                 entity.Property(e => e.OptionA).HasColumnName("option_a").IsRequired();
                 entity.Property(e => e.OptionB).HasColumnName("option_b").IsRequired();

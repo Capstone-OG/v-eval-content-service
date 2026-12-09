@@ -282,6 +282,7 @@ public class ContentGrpcService : ContentService.ContentServiceBase
                 q.QuestionId,
                 q.SkillId,
                 q.DifficultyLevel,
+                q.ItemDiscriminationA,
                 SkillName = q.Skill != null ? q.Skill.Name : null
             })
             .ToListAsync(context.CancellationToken);
@@ -294,7 +295,8 @@ public class ContentGrpcService : ContentService.ContentServiceBase
                 QuestionId = q.QuestionId.ToString(),
                 SkillId = q.SkillId.ToString(),
                 Difficulty = q.DifficultyLevel.ToString(),
-                Title = q.SkillName ?? "Câu hỏi khảo thí"
+                Title = q.SkillName ?? "Câu hỏi khảo thí",
+                ItemDiscriminationA = V_Eval_Content_Service.Domain.Constants.ItemDiscrimination.Normalize(q.ItemDiscriminationA)
             });
         }
 
@@ -375,7 +377,8 @@ public class ContentGrpcService : ContentService.ContentServiceBase
                 DomainCode = domainCode,
                 SubjectName = subjectName,
                 ChapterName = chapterName,
-                LessonName = lessonName
+                LessonName = lessonName,
+                ItemDiscriminationA = V_Eval_Content_Service.Domain.Constants.ItemDiscrimination.Normalize(q.ItemDiscriminationA)
             };
 
             key.Options.Add(q.OptionA ?? string.Empty);
@@ -449,7 +452,8 @@ public class ContentGrpcService : ContentService.ContentServiceBase
             DomainId = domainId != Guid.Empty ? domainId.ToString() : string.Empty,
             DomainName = domainName,
             DomainCode = domainCode,
-            SubjectName = subjectName
+            SubjectName = subjectName,
+            ItemDiscriminationA = V_Eval_Content_Service.Domain.Constants.ItemDiscrimination.Normalize(question.ItemDiscriminationA)
         };
 
         response.Options.Add(new AnswerOption { OptionId = "A", Content = question.OptionA ?? string.Empty, IsCorrect = question.CorrectOption == 'A' });
@@ -775,7 +779,8 @@ public class ContentGrpcService : ContentService.ContentServiceBase
                 SkillName = q.Skill?.Name ?? "Kỹ năng chuyên đề",
                 PassageTitle = q.Passage?.Title ?? string.Empty,
                 PassageContent = q.Passage?.Content ?? string.Empty,
-                PassageImageUrl = q.Passage?.ImageUrl ?? string.Empty
+                PassageImageUrl = q.Passage?.ImageUrl ?? string.Empty,
+                ItemDiscriminationA = V_Eval_Content_Service.Domain.Constants.ItemDiscrimination.Normalize(q.ItemDiscriminationA)
             };
 
             // Tuyệt đối bảo mật: KHÔNG trả về IsCorrect hay CorrectOption cho Client học sinh!

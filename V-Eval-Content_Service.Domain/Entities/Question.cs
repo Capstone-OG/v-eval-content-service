@@ -9,6 +9,8 @@ namespace V_Eval_Content_Service.Domain.Entities
         public Guid SkillId { get; set; }
         public Guid? PassageId { get; set; }
         public int DifficultyLevel { get; set; }
+        public double ItemDiscriminationA { get; set; } = 1.2;
+        public string? DiscriminationReason { get; set; }
         public string ContentLatex { get; set; } = string.Empty;
         public string OptionA { get; set; } = string.Empty;
         public string OptionB { get; set; } = string.Empty;

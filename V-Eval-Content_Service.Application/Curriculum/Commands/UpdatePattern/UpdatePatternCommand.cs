@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using V_Eval_Content_Service.Application.Common.Interfaces;
 using V_Eval_Content_Service.Application.Common.Models;
 using V_Eval_Content_Service.Application.Curriculum.DTOs;
+using V_Eval_Content_Service.Domain.Constants;
 using V_Eval_Content_Service.Domain.Entities;
 
 namespace V_Eval_Content_Service.Application.Curriculum.Commands.UpdatePattern;
@@ -189,6 +190,14 @@ public class UpdatePatternCommandHandler : IRequestHandler<UpdatePatternCommand,
                 if (targetQuestion != null)
                 {
                     targetQuestion.DifficultyLevel = sampleDto.DifficultyLevel;
+                    if (sampleDto.ItemDiscriminationA.HasValue || !string.IsNullOrWhiteSpace(sampleDto.DiscriminationTier))
+                    {
+                        targetQuestion.ItemDiscriminationA = ItemDiscrimination.Resolve(sampleDto.ItemDiscriminationA, sampleDto.DiscriminationTier);
+                    }
+                    if (sampleDto.DiscriminationReason != null)
+                    {
+                        targetQuestion.DiscriminationReason = string.IsNullOrWhiteSpace(sampleDto.DiscriminationReason) ? null : sampleDto.DiscriminationReason.Trim();
+                    }
                     targetQuestion.ContentLatex = sampleDto.ContentLatex;
                     targetQuestion.OptionA = sampleDto.OptionA;
                     targetQuestion.OptionB = sampleDto.OptionB;
@@ -204,6 +213,8 @@ public class UpdatePatternCommandHandler : IRequestHandler<UpdatePatternCommand,
                         QuestionId = sampleDto.QuestionId ?? Guid.NewGuid(),
                         SkillId = skill.SkillId,
                         DifficultyLevel = sampleDto.DifficultyLevel,
+                        ItemDiscriminationA = ItemDiscrimination.Resolve(sampleDto.ItemDiscriminationA, sampleDto.DiscriminationTier),
+                        DiscriminationReason = string.IsNullOrWhiteSpace(sampleDto.DiscriminationReason) ? null : sampleDto.DiscriminationReason.Trim(),
                         ContentLatex = sampleDto.ContentLatex,
                         OptionA = sampleDto.OptionA,
                         OptionB = sampleDto.OptionB,
@@ -254,7 +265,10 @@ public class UpdatePatternCommandHandler : IRequestHandler<UpdatePatternCommand,
                         $"D. {skill.Questions.First().OptionD}"
                     },
                     Correct = skill.Questions.First().CorrectOption switch { 'A' => 0, 'B' => 1, 'C' => 2, 'D' => 3, _ => 0 },
-                    Explanation = skill.Questions.First().Explanation ?? ""
+                    Explanation = skill.Questions.First().Explanation ?? "",
+                    ItemDiscriminationA = ItemDiscrimination.Normalize(skill.Questions.First().ItemDiscriminationA),
+                    DiscriminationTier = ItemDiscrimination.ResolveTier(skill.Questions.First().ItemDiscriminationA),
+                    DiscriminationReason = skill.Questions.First().DiscriminationReason
                 } : null,
                 QuestionBankCount = skill.Questions.Count
             };

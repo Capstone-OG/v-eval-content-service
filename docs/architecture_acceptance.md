@@ -420,3 +420,10 @@ To avoid architectural ambiguity, the system establishes a clear dual ingestion 
 ## [05/12/2026] Chemistry Physical-Properties Taxonomy Isolation Acceptance (`SubjectTaxonomyHelper.cs`)
 - **Fixed False Physics Classification (`SubjectTaxonomyHelper.InferSubjectName`)**: Neutralized `"tính chất vật lí"` / `"tính chất vật lý"` phrases prior to matching physics keywords and evaluated explicit Chemistry domains (`polymer`, `tơ`, `ester`, `hóa học`) ahead of bare `"vật lí"`, preventing Chemistry diagnostic items from reporting under `"Vật lí"` on subject breakdowns.
 - **Verification**: Added regression cases in [`ContentGrpcServiceSubjectIsolationTests.cs`](../V-Eval-Content_Service.Tests/Services/ContentGrpcServiceSubjectIsolationTests.cs); `dotnet test` passed **40/40** tests (`0` failures, `0` skipped); isolated `V-Eval-Content_Service.API` build succeeded with **0 Error(s)** (`8` pre-existing warnings in `UpdatePatternCommand.cs`).
+
+---
+
+## [09/12/2026] Per-Item IRT Discrimination Persistence & gRPC Contract Acceptance (`ItemDiscrimination.cs`)
+- **Schema & Domain Normalization (`Question.cs`, `ContentDbContext.cs`, `Program.cs`)**: Added `item_discrimination_a` (`DEFAULT 1.2`) and `discrimination_reason` to `v_eval_content."Questions"`, guarded startup relational DDL (`ADD COLUMN IF NOT EXISTS`), and centralized the 4 Baker Logistic anchor tiers (`0.65` LOW / `1.20` STANDARD / `1.55` HIGH / `1.85` VERY_HIGH) plus `[0.35, 2.50]` manual validation in `ItemDiscrimination` + FluentValidation validators.
+- **REST & gRPC Exposure**: Wired `itemDiscriminationA`, `discriminationTier`, and `discriminationReason` across Question CRUD/flagged endpoints, MockExam import/detail, Curriculum import/pattern update/tree queries, and extended `content.proto` (`QuestionSummary`, `GetQuestionDetailResponse`, `QuestionAnswerKey`, `QuizQuestionItem`).
+- **Verification**: Added [`ItemDiscriminationTests.cs`](../V-Eval-Content_Service.Tests/Helpers/ItemDiscriminationTests.cs); `dotnet test --no-restore --nologo` passed **54/54** tests (`0` failures, `0` skipped) and `V-Eval-Content_Service.API` built with **0 Error(s)**.

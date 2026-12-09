@@ -108,6 +108,9 @@ public class CurriculumSampleQuestionDto
     public List<string> Options { get; set; } = new();
     public int Correct { get; set; }
     public string Explanation { get; set; } = string.Empty;
+    public double ItemDiscriminationA { get; set; } = 1.20;
+    public string DiscriminationTier { get; set; } = "STANDARD";
+    public string? DiscriminationReason { get; set; }
 }
 
 // =========================================================================
@@ -157,6 +160,9 @@ public class ImportQuestionDto
 {
     public Guid? QuestionId { get; set; }
     public int DifficultyLevel { get; set; } = 2;
+    public double? ItemDiscriminationA { get; set; }
+    public string? DiscriminationTier { get; set; }
+    public string? DiscriminationReason { get; set; }
     public string? ContentLatex { get; set; }
     public string? OptionA { get; set; }
     public string? OptionB { get; set; }

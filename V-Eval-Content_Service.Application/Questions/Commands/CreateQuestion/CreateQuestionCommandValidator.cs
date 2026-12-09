@@ -12,6 +12,11 @@ public class CreateQuestionCommandValidator : AbstractValidator<CreateQuestionCo
         RuleFor(x => x.DifficultyLevel)
             .InclusiveBetween(1, 6).WithMessage("Mức độ tư duy Bloom (DifficultyLevel) phải nằm trong khoảng 1 đến 6.");
 
+        RuleFor(x => x.ItemDiscriminationA)
+            .InclusiveBetween(0.35, 2.50)
+            .When(x => x.ItemDiscriminationA.HasValue)
+            .WithMessage("Hệ số phân biệt (ItemDiscriminationA) phải nằm trong khoảng [0.35, 2.50].");
+
         RuleFor(x => x.ContentLatex)
             .NotEmpty().WithMessage("Nội dung câu hỏi LaTeX không được để trống.")
             .MaximumLength(10000).WithMessage("Nội dung câu hỏi không được vượt quá 10,000 ký tự.");

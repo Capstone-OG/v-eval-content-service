@@ -124,6 +124,9 @@ public class CreateQuizExamCommandHandler : IRequestHandler<CreateQuizExamComman
             PassageTitle = q.Passage?.Title,
             DifficultyLevel = q.DifficultyLevel,
             DifficultyName = BloomTaxonomy.GetName(q.DifficultyLevel),
+            ItemDiscriminationA = ItemDiscrimination.Normalize(q.ItemDiscriminationA),
+            DiscriminationTier = ItemDiscrimination.ResolveTier(q.ItemDiscriminationA),
+            DiscriminationReason = q.DiscriminationReason,
             ContentLatex = q.ContentLatex,
             Options = new List<QuestionOptionItemDto>
             {

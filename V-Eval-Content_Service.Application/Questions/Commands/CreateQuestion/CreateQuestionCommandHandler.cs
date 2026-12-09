@@ -59,12 +59,15 @@ public class CreateQuestionCommandHandler : IRequestHandler<CreateQuestionComman
         }
 
         // 3. Khởi tạo thực thể Question
+        var resolvedDiscriminationA = ItemDiscrimination.Resolve(request.ItemDiscriminationA, request.DiscriminationTier);
         var question = new Question
         {
             QuestionId = Guid.NewGuid(),
             SkillId = request.SkillId,
             PassageId = request.PassageId,
             DifficultyLevel = request.DifficultyLevel,
+            ItemDiscriminationA = resolvedDiscriminationA,
+            DiscriminationReason = string.IsNullOrWhiteSpace(request.DiscriminationReason) ? null : request.DiscriminationReason.Trim(),
             ContentLatex = request.ContentLatex.Trim(),
             OptionA = request.OptionA.Trim(),
             OptionB = request.OptionB.Trim(),
@@ -91,6 +94,9 @@ public class CreateQuestionCommandHandler : IRequestHandler<CreateQuestionComman
             PassageTitle = passage?.Title,
             DifficultyLevel = question.DifficultyLevel,
             DifficultyName = BloomTaxonomy.GetName(question.DifficultyLevel),
+            ItemDiscriminationA = question.ItemDiscriminationA,
+            DiscriminationTier = ItemDiscrimination.ResolveTier(question.ItemDiscriminationA),
+            DiscriminationReason = question.DiscriminationReason,
             ContentLatex = question.ContentLatex,
             Options = new List<QuestionOptionItemDto>
             {

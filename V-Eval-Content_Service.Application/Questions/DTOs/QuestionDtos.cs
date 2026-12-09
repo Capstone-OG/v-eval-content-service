@@ -23,6 +23,9 @@ public class CreateQuestionRequestDto
     public Guid SkillId { get; set; }
     public Guid? PassageId { get; set; }
     public int DifficultyLevel { get; set; } = 2; // Revised Bloom's Taxonomy 1-6 (1: Remember -> 6: Create)
+    public double ItemDiscriminationA { get; set; } = 1.20;
+    public string? DiscriminationTier { get; set; }
+    public string? DiscriminationReason { get; set; }
     public string ContentLatex { get; set; } = string.Empty;
     public string OptionA { get; set; } = string.Empty;
     public string OptionB { get; set; } = string.Empty;
@@ -41,6 +44,9 @@ public class UpdateQuestionRequestDto
     public Guid SkillId { get; set; }
     public Guid? PassageId { get; set; }
     public int DifficultyLevel { get; set; }
+    public double? ItemDiscriminationA { get; set; }
+    public string? DiscriminationTier { get; set; }
+    public string? DiscriminationReason { get; set; }
     public string ContentLatex { get; set; } = string.Empty;
     public string OptionA { get; set; } = string.Empty;
     public string OptionB { get; set; } = string.Empty;
@@ -65,6 +71,9 @@ public class QuestionDetailDto
     public string? PassageTitle { get; set; }
     public int DifficultyLevel { get; set; }
     public string DifficultyName { get; set; } = string.Empty;
+    public double ItemDiscriminationA { get; set; } = 1.20;
+    public string DiscriminationTier { get; set; } = "STANDARD";
+    public string? DiscriminationReason { get; set; }
     public string ContentLatex { get; set; } = string.Empty;
     public List<QuestionOptionItemDto> Options { get; set; } = new();
     public char CorrectOption { get; set; }

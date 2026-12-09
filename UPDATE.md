@@ -1,8 +1,11 @@
 # CẬP NHẬT TIẾN ĐỘ - V-EVAL CONTENT SERVICE
 
-## [05/12/2026] - Chống Nhận Nhầm `"tính chất vật lí"` Của Hóa Học Sang Vật Lí (`SubjectTaxonomyHelper`)
+## [09/12/2026] - Lưu Trữ & Đồng Bộ Hệ Số Phân Biệt IRT (`item_discrimination_a`) Xuyên Suốt REST, CQRS & gRPC
 
-- **Phân Loại Môn Học Thực Tế Không Hardcode ([SubjectTaxonomyHelper.cs](./V-Eval-Content_Service.Application/Common/Helpers/SubjectTaxonomyHelper.cs))**:
-  - Loại bỏ cụm `"tính chất vật lí"` / `"tính chất vật lý"` trước khi kiểm tra từ khóa môn `Vật lí` trong `InferSubjectName`, đồng thời ưu tiên nhận diện các chuyên đề Hóa học (`polymer`, `tơ tự nhiên`, `tơ tổng hợp`, `ester`) trước từ khóa trần `vật lí`.
-  - Khắc phục triệt để tình trạng các câu hỏi Hóa học (`Khái niệm, phân loại, danh pháp và tính chất vật lí của polymer`) bị đếm nhầm sang môn `Vật lí` trên Bản đồ 7 môn kết quả đầu vào.
-- **Kiểm Thử**: Bổ sung 2 test hồi quy trong [ContentGrpcServiceSubjectIsolationTests.cs](./V-Eval-Content_Service.Tests/Services/ContentGrpcServiceSubjectIsolationTests.cs); `dotnet test` đạt **40/40 Passed** (`0` Failed); `V-Eval-Content_Service.API` compile **0 Error(s)**.
+- **Schema & Domain Constant ([`ItemDiscrimination.cs`](./V-Eval-Content_Service.Domain/Constants/ItemDiscrimination.cs), [`Question.cs`](./V-Eval-Content_Service.Domain/Entities/Question.cs), [`ContentDbContext.cs`](./V-Eval-Content_Service.Infrastructure/Persistence/ContentDbContext.cs), [`Program.cs`](./V-Eval-Content_Service.API/Program.cs))**:
+  - Bổ sung `ItemDiscriminationA` (`DEFAULT 1.2`) và `DiscriminationReason` vào bảng `v_eval_content."Questions"` kèm `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` an toàn khi API khởi động.
+  - Chuẩn hóa 4 mốc mặc định (`0.65` LOW / `1.20` STANDARD / `1.55` HIGH / `1.85` VERY_HIGH) và chuẩn hóa khoảng `[0.35, 2.50]` qua `ItemDiscrimination`.
+- **REST CQRS, Validators & gRPC Contracts ([`QuestionsController.cs`](./V-Eval-Content_Service.API/Controllers/QuestionsController.cs), [`ImportMockExamCommandHandler.cs`](./V-Eval-Content_Service.Application/MockExams/Commands/ImportMockExam/ImportMockExamCommandHandler.cs), [`content.proto`](./V-Eval-Content_Service.API/Protos/content.proto), [`ContentGrpcService.cs`](./V-Eval-Content_Service.API/Services/ContentGrpcService.cs))**:
+  - Truyền nhận `itemDiscriminationA`, `discriminationTier`, `discriminationReason` qua Create/Update/Get/Flagged Questions, `ImportMockExam`, `GetMockExamById`, `ImportCurriculum`, `UpdatePattern`, `GetCurriculumTree` và bổ sung `double item_discrimination_a` vào 4 gRPC messages (`QuestionSummary`, `GetQuestionDetailResponse`, `QuestionAnswerKey`, `QuizQuestionItem`).
+- **Kiểm Thử ([`ItemDiscriminationTests.cs`](./V-Eval-Content_Service.Tests/Helpers/ItemDiscriminationTests.cs))**:
+  - `dotnet test --no-restore --nologo` đạt **54/54 Passed** (`0` Failed, `0` Skipped); isolated build `V-Eval-Content_Service.API.csproj` đạt **0 Error(s)** (8 warnings có sẵn tại `UpdatePatternCommand.cs`).

@@ -1,5 +1,17 @@
 # NHẬT KÝ KIỂM TRA TIẾN ĐỘ VẬN HÀNH (DAILY CHECK LOG) - CONTENT SERVICE
 
+## [09/12/2026] - Triển Khai Hệ Số Phân Biệt IRT (`item_discrimination_a`) Cho Ngân Hàng Câu Hỏi, Import Đề Thi & gRPC
+
+- **Domain, EF Core & Startup DDL ([`ItemDiscrimination.cs`](../V-Eval-Content_Service.Domain/Constants/ItemDiscrimination.cs), [`Question.cs`](../V-Eval-Content_Service.Domain/Entities/Question.cs), [`ContentDbContext.cs`](../V-Eval-Content_Service.Infrastructure/Persistence/ContentDbContext.cs), [`Program.cs`](../V-Eval-Content_Service.API/Program.cs))**:
+  - Bổ sung `item_discrimination_a` (`double precision NOT NULL DEFAULT 1.2`) và `discrimination_reason` (`text`) vào `Question` entity, `ContentDbContext`, `SQL.sql`/`db_2_content.sql` và câu lệnh `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` khi API khởi động (`IsRelational()`).
+  - Bổ sung `ItemDiscrimination` chuẩn hóa 4 mốc mặc định (`0.65 / 1.20 / 1.55 / 1.85`) và kiểm soát miền giá trị `[0.35, 2.50]`.
+- **REST Handlers, Validators & gRPC ([`QuestionDtos.cs`](../V-Eval-Content_Service.Application/Questions/DTOs/QuestionDtos.cs), [`ImportMockExamCommandHandler.cs`](../V-Eval-Content_Service.Application/MockExams/Commands/ImportMockExam/ImportMockExamCommandHandler.cs), [`GetMockExamByIdQueryHandler.cs`](../V-Eval-Content_Service.Application/MockExams/Queries/GetMockExamById/GetMockExamByIdQueryHandler.cs), [`ContentGrpcService.cs`](../V-Eval-Content_Service.API/Services/ContentGrpcService.cs), [`content.proto`](../V-Eval-Content_Service.API/Protos/content.proto))**:
+  - Ràng buộc FluentValidation `[0.35, 2.50]` khi chỉ định thủ công ở `CreateQuestionCommandValidator`/`UpdateQuestionCommandValidator`; bảo toàn `itemDiscriminationA` hiện có khi `PUT` không gửi lại trường này; mở rộng `ImportCurriculum`, `UpdatePattern`, `GetCurriculumTree`, `GetFlaggedQuestions` và 4 message gRPC (`QuestionSummary`, `GetQuestionDetailResponse`, `QuestionAnswerKey`, `QuizQuestionItem`).
+- **Kiểm Thử ([`ItemDiscriminationTests.cs`](../V-Eval-Content_Service.Tests/Helpers/ItemDiscriminationTests.cs))**:
+  - `dotnet test --no-restore --nologo` đạt **54/54 Passed** (`0` Failed, `0` Skipped); `dotnet build V-Eval-Content_Service.API.csproj` đạt **0 Error(s)** (`8` warnings có sẵn tại `UpdatePatternCommand.cs`).
+
+---
+
 ## [05/12/2026] - Chống Nhận Nhầm `"tính chất vật lí"` Của Hóa Học Sang Vật Lí (`SubjectTaxonomyHelper`)
 
 - **Sửa Luật Phân Loại Môn Học Trong [`SubjectTaxonomyHelper.cs`](../V-Eval-Content_Service.Application/Common/Helpers/SubjectTaxonomyHelper.cs)**:
