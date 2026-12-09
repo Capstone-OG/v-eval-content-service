@@ -56,7 +56,10 @@ public class QuestionsController : ApiControllerBase
             OptionC: request.OptionC,
             OptionD: request.OptionD,
             CorrectOption: request.CorrectOption,
-            Explanation: request.Explanation
+            Explanation: request.Explanation,
+            ItemDiscriminationA: request.ItemDiscriminationA,
+            DiscriminationTier: request.DiscriminationTier,
+            DiscriminationReason: request.DiscriminationReason
         );
 
         var result = await Mediator.Send(command);
@@ -92,7 +95,10 @@ public class QuestionsController : ApiControllerBase
             OptionC: request.OptionC,
             OptionD: request.OptionD,
             CorrectOption: request.CorrectOption,
-            Explanation: request.Explanation
+            Explanation: request.Explanation,
+            ItemDiscriminationA: request.ItemDiscriminationA,
+            DiscriminationTier: request.DiscriminationTier,
+            DiscriminationReason: request.DiscriminationReason
         );
 
         var result = await Mediator.Send(command);
@@ -171,6 +177,9 @@ public class QuestionsController : ApiControllerBase
                 correctOption = q.CorrectOption.ToString(),
                 explanation = q.Explanation ?? string.Empty,
                 difficultyLevel = q.DifficultyLevel,
+                itemDiscriminationA = q.ItemDiscriminationA,
+                discriminationTier = q.ItemDiscriminationA < 0.90 ? "LOW" : q.ItemDiscriminationA < 1.38 ? "STANDARD" : q.ItemDiscriminationA < 1.70 ? "HIGH" : "VERY_HIGH",
+                discriminationReason = q.DiscriminationReason ?? string.Empty,
                 reasonCode = "FLAGGED_DB",
                 reasonLabel = string.IsNullOrWhiteSpace(q.FlagReason) ? "Học sinh báo lỗi câu hỏi" : q.FlagReason,
                 note = q.FlagReason ?? string.Empty,

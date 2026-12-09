@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using V_Eval_Content_Service.Application.Common.Interfaces;
 using V_Eval_Content_Service.Application.Common.Models;
 using V_Eval_Content_Service.Application.Curriculum.DTOs;
+using V_Eval_Content_Service.Domain.Constants;
 using V_Eval_Content_Service.Domain.Entities;
 
 namespace V_Eval_Content_Service.Application.Curriculum.Queries.GetCurriculumTree;
@@ -81,6 +82,8 @@ public class GetCurriculumTreeQueryHandler : IRequestHandler<GetCurriculumTreeQu
                     QuestionId = q.QuestionId,
                     SkillId = q.SkillId,
                     DifficultyLevel = q.DifficultyLevel,
+                    ItemDiscriminationA = q.ItemDiscriminationA,
+                    DiscriminationReason = q.DiscriminationReason,
                     ContentLatex = q.ContentLatex,
                     OptionA = q.OptionA,
                     OptionB = q.OptionB,
@@ -248,7 +251,10 @@ public class GetCurriculumTreeQueryHandler : IRequestHandler<GetCurriculumTreeQu
                         Content = q.ContentLatex,
                         Options = new List<string> { $"A. {q.OptionA}", $"B. {q.OptionB}", $"C. {q.OptionC}", $"D. {q.OptionD}" },
                         Correct = q.CorrectOption switch { 'A' => 0, 'B' => 1, 'C' => 2, 'D' => 3, _ => 0 },
-                        Explanation = q.Explanation ?? ""
+                        Explanation = q.Explanation ?? "",
+                        ItemDiscriminationA = ItemDiscrimination.Normalize(q.ItemDiscriminationA),
+                        DiscriminationTier = ItemDiscrimination.ResolveTier(q.ItemDiscriminationA),
+                        DiscriminationReason = q.DiscriminationReason
                     } : null
                 });
             }
@@ -335,7 +341,10 @@ public class GetCurriculumTreeQueryHandler : IRequestHandler<GetCurriculumTreeQu
                 Content = q.ContentLatex,
                 Options = new List<string> { $"A. {q.OptionA}", $"B. {q.OptionB}", $"C. {q.OptionC}", $"D. {q.OptionD}" },
                 Correct = q.CorrectOption switch { 'A' => 0, 'B' => 1, 'C' => 2, 'D' => 3, _ => 0 },
-                Explanation = q.Explanation ?? ""
+                Explanation = q.Explanation ?? "",
+                ItemDiscriminationA = ItemDiscrimination.Normalize(q.ItemDiscriminationA),
+                DiscriminationTier = ItemDiscrimination.ResolveTier(q.ItemDiscriminationA),
+                DiscriminationReason = q.DiscriminationReason
             } : null,
             QuestionBankCount = qCount
         };

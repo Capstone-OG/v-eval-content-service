@@ -102,6 +102,15 @@ namespace V_Eval_Content_Service.Application.MockExams.Queries.GetMockExamById
         [JsonPropertyName("difficulty_level")]
         public int DifficultyLevel { get; set; } = 2;
 
+        [JsonPropertyName("item_discrimination_a")]
+        public double ItemDiscriminationA { get; set; } = 1.20;
+
+        [JsonPropertyName("discrimination_tier")]
+        public string DiscriminationTier { get; set; } = "STANDARD";
+
+        [JsonPropertyName("discrimination_reason")]
+        public string? DiscriminationReason { get; set; }
+
         [JsonPropertyName("images")]
         public List<string> Images { get; set; } = new();
 

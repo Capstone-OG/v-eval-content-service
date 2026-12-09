@@ -128,6 +128,15 @@ using (var scope = app.Services.CreateScope())
     {
         var dbContext = services.GetRequiredService<ContentDbContext>();
 
+        if (dbContext.Database.IsRelational())
+        {
+            await dbContext.Database.ExecuteSqlRawAsync(@"
+                ALTER TABLE v_eval_content.""Questions""
+                    ADD COLUMN IF NOT EXISTS ""item_discrimination_a"" double precision NOT NULL DEFAULT 1.2,
+                    ADD COLUMN IF NOT EXISTS ""discrimination_reason"" text;
+            ");
+        }
+
         await DiagnosticExamSeeder.SeedDiagnosticExamAsync(dbContext, logger);
         await SkillPrerequisiteSeeder.SeedSkillsAndPrerequisitesAsync(dbContext, logger);
     }

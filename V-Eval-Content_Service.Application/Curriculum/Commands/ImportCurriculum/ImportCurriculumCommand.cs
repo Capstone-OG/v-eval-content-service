@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using V_Eval_Content_Service.Application.Common.Interfaces;
 using V_Eval_Content_Service.Application.Common.Models;
 using V_Eval_Content_Service.Application.Curriculum.DTOs;
+using V_Eval_Content_Service.Domain.Constants;
 using V_Eval_Content_Service.Domain.Entities;
 
 namespace V_Eval_Content_Service.Application.Curriculum.Commands.ImportCurriculum;
@@ -196,6 +197,8 @@ public class ImportCurriculumCommandHandler : IRequestHandler<ImportCurriculumCo
                                     QuestionId = qId,
                                     SkillId = patId,
                                     DifficultyLevel = qDto.DifficultyLevel,
+                                    ItemDiscriminationA = ItemDiscrimination.Resolve(qDto.ItemDiscriminationA, qDto.DiscriminationTier),
+                                    DiscriminationReason = string.IsNullOrWhiteSpace(qDto.DiscriminationReason) ? null : qDto.DiscriminationReason.Trim(),
                                     ContentLatex = qDto.ContentLatex ?? string.Empty,
                                     OptionA = qDto.OptionA ?? string.Empty,
                                     OptionB = qDto.OptionB ?? string.Empty,
@@ -217,6 +220,14 @@ public class ImportCurriculumCommandHandler : IRequestHandler<ImportCurriculumCo
                                 existingQ.CorrectOption = safeCorrect;
                                 existingQ.Explanation = qDto.Explanation;
                                 existingQ.DifficultyLevel = qDto.DifficultyLevel;
+                                if (qDto.ItemDiscriminationA.HasValue || !string.IsNullOrWhiteSpace(qDto.DiscriminationTier))
+                                {
+                                    existingQ.ItemDiscriminationA = ItemDiscrimination.Resolve(qDto.ItemDiscriminationA, qDto.DiscriminationTier);
+                                }
+                                if (qDto.DiscriminationReason != null)
+                                {
+                                    existingQ.DiscriminationReason = string.IsNullOrWhiteSpace(qDto.DiscriminationReason) ? null : qDto.DiscriminationReason.Trim();
+                                }
                             }
                             questionsCount++;
                         }

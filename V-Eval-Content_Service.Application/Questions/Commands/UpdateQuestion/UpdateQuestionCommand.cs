@@ -16,5 +16,8 @@ public record UpdateQuestionCommand(
     string OptionC,
     string OptionD,
     char CorrectOption,
-    string? Explanation = null
+    string? Explanation = null,
+    double? ItemDiscriminationA = null,
+    string? DiscriminationTier = null,
+    string? DiscriminationReason = null
 ) : IRequest<Result<QuestionDetailDto>>;

@@ -46,6 +46,9 @@ public class GetQuestionByIdQueryHandler : IRequestHandler<GetQuestionByIdQuery,
             PassageImageUrl = question.Passage?.ImageUrl,
             DifficultyLevel = question.DifficultyLevel,
             DifficultyName = BloomTaxonomy.GetName(question.DifficultyLevel),
+            ItemDiscriminationA = ItemDiscrimination.Normalize(question.ItemDiscriminationA),
+            DiscriminationTier = ItemDiscrimination.ResolveTier(question.ItemDiscriminationA),
+            DiscriminationReason = question.DiscriminationReason,
             ContentLatex = question.ContentLatex,
             Options = new List<QuestionOptionItemDto>
             {

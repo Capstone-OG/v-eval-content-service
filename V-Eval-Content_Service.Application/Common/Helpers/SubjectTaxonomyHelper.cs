@@ -53,17 +53,20 @@ public static class SubjectTaxonomyHelper
 
     public static string InferSubjectName(string? chapterName, string? skillName, string domainCode)
     {
-        var combined = $"{chapterName} {skillName}".ToLowerInvariant();
+        var combined = $"{chapterName} {skillName}".ToLowerInvariant()
+            .Replace("tính chất vật lí", " ")
+            .Replace("tính chất vật lý", " ");
 
-        // Check explicit "(Môn - Lớp X)" chapter suffix or clear subject prefixes first for 100% accuracy
+        // Check explicit "(Môn - Lớp X)" chapter suffix first for 100% accuracy
         if (combined.Contains("(toán") || combined.Contains("toán học") || combined.Contains("toán ·") || combined.Contains("toán -")) return "Toán học";
         if (combined.Contains("tư duy logic") || combined.Contains("phân tích số liệu")) return "Tư duy Logic & Số liệu";
         if (combined.Contains("(tiếng anh") || combined.Contains("tiếng anh") || combined.Contains("english")
             || combined.Contains("grammar") || combined.Contains("vocabulary") || combined.Contains("reading comprehension")
             || combined.Contains("reading analysis")) return "Tiếng Anh";
         if (combined.Contains("(ngữ văn") || combined.Contains("ngữ văn") || combined.Contains("tiếng việt")) return "Ngữ văn";
+        if (combined.Contains("(hóa học") || combined.Contains("(hoá học") || combined.Contains("hóa học") || combined.Contains("hoá học")
+            || combined.Contains("polymer") || combined.Contains("tơ tự nhiên") || combined.Contains("tơ tổng hợp") || combined.Contains("ester")) return "Hóa học";
         if (combined.Contains("(vật lí") || combined.Contains("(vật lý") || combined.Contains("vật lí") || combined.Contains("vật lý") || combined.Contains("nhiệt động lực học")) return "Vật lí";
-        if (combined.Contains("(hóa học") || combined.Contains("(hoá học") || combined.Contains("hóa học") || combined.Contains("hoá học")) return "Hóa học";
         if (combined.Contains("(sinh học") || combined.Contains("sinh học")) return "Sinh học";
         if (combined.Contains("(lịch sử") || combined.Contains("lịch sử")) return "Lịch sử";
         if (combined.Contains("(địa lí") || combined.Contains("(địa lý") || combined.Contains("địa lí") || combined.Contains("địa lý")) return "Địa lí";

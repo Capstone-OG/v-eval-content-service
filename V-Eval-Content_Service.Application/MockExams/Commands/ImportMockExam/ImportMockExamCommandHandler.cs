@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using V_Eval_Content_Service.Application.Common.Interfaces;
+using V_Eval_Content_Service.Domain.Constants;
 using V_Eval_Content_Service.Domain.Entities;
 
 namespace V_Eval_Content_Service.Application.MockExams.Commands.ImportMockExam
@@ -74,6 +75,8 @@ namespace V_Eval_Content_Service.Application.MockExams.Commands.ImportMockExam
                         SkillId = skillId,
                         PassageId = passage.PassageId,
                         DifficultyLevel = qDto.DifficultyLevel,
+                        ItemDiscriminationA = ItemDiscrimination.Resolve(qDto.ItemDiscriminationA, qDto.DiscriminationTier),
+                        DiscriminationReason = string.IsNullOrWhiteSpace(qDto.DiscriminationReason) ? null : qDto.DiscriminationReason.Trim(),
                         ContentLatex = questionContent,
                         OptionA = qDto.Options.A,
                         OptionB = qDto.Options.B,
@@ -115,6 +118,8 @@ namespace V_Eval_Content_Service.Application.MockExams.Commands.ImportMockExam
                     SkillId = skillId,
                     PassageId = null,
                     DifficultyLevel = qDto.DifficultyLevel,
+                    ItemDiscriminationA = ItemDiscrimination.Resolve(qDto.ItemDiscriminationA, qDto.DiscriminationTier),
+                    DiscriminationReason = string.IsNullOrWhiteSpace(qDto.DiscriminationReason) ? null : qDto.DiscriminationReason.Trim(),
                     ContentLatex = questionContent,
                     OptionA = qDto.Options.A,
                     OptionB = qDto.Options.B,

@@ -67,6 +67,14 @@ public class UpdateQuestionCommandHandler : IRequestHandler<UpdateQuestionComman
         question.SkillId = request.SkillId;
         question.PassageId = request.PassageId;
         question.DifficultyLevel = request.DifficultyLevel;
+        if (request.ItemDiscriminationA.HasValue || !string.IsNullOrWhiteSpace(request.DiscriminationTier))
+        {
+            question.ItemDiscriminationA = ItemDiscrimination.Resolve(request.ItemDiscriminationA, request.DiscriminationTier);
+        }
+        if (request.DiscriminationReason != null)
+        {
+            question.DiscriminationReason = string.IsNullOrWhiteSpace(request.DiscriminationReason) ? null : request.DiscriminationReason.Trim();
+        }
         question.ContentLatex = request.ContentLatex.Trim();
         question.OptionA = request.OptionA.Trim();
         question.OptionB = request.OptionB.Trim();
@@ -90,6 +98,9 @@ public class UpdateQuestionCommandHandler : IRequestHandler<UpdateQuestionComman
             PassageTitle = passage?.Title,
             DifficultyLevel = question.DifficultyLevel,
             DifficultyName = BloomTaxonomy.GetName(question.DifficultyLevel),
+            ItemDiscriminationA = question.ItemDiscriminationA,
+            DiscriminationTier = ItemDiscrimination.ResolveTier(question.ItemDiscriminationA),
+            DiscriminationReason = question.DiscriminationReason,
             ContentLatex = question.ContentLatex,
             Options = new List<QuestionOptionItemDto>
             {

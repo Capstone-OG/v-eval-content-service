@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using V_Eval_Content_Service.Application.Common.Interfaces;
+using V_Eval_Content_Service.Domain.Constants;
 using V_Eval_Content_Service.Domain.Entities;
 
 namespace V_Eval_Content_Service.Application.MockExams.Queries.GetMockExamById
@@ -153,6 +154,9 @@ namespace V_Eval_Content_Service.Application.MockExams.Queries.GetMockExamById
                 Explanation = q.Explanation,
                 SuggestedSkillName = skill?.Name ?? "Tổng hợp",
                 DifficultyLevel = q.DifficultyLevel,
+                ItemDiscriminationA = ItemDiscrimination.Normalize(q.ItemDiscriminationA),
+                DiscriminationTier = ItemDiscrimination.ResolveTier(q.ItemDiscriminationA),
+                DiscriminationReason = q.DiscriminationReason,
                 SkillId = skill?.SkillId,
                 DomainId = skill?.DomainId,
                 DomainName = skill?.Domain?.Name,
