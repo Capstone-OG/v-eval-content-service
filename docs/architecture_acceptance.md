@@ -417,6 +417,17 @@ To avoid architectural ambiguity, the system establishes a clear dual ingestion 
 
 ---
 
+## [03/12/2026] 3-Part Textbook Revision Persistence Acceptance
+- Extended `v_eval_content."TextbookRevisionDrafts"` with `original_exercises_json` and `proposed_exercises_json` (`text NOT NULL DEFAULT '[]'`) across Domain, Application DTOs/Commands, EF Core mapping, idempotent repository auto-migration, and live Supabase.
+- Preserved strict maker-checker isolation: teachers can only save/submit drafts (`DRAFT` / `PENDING_REVIEW`), while only Academic Directors can approve, archive, or rollback revisions across all three textbook sections.
+
+---
+
+## [05/12/2026] - Reading Passage Content & Image Propagation in `GetQuestionById`
+- Extended `QuestionDetailDto` (`QuestionDtos.cs`) with `PassageContent` and `PassageImageUrl` and mapped them from `question.Passage` in `GetQuestionByIdQueryHandler.cs`, resolving missing reading passages and data tables when inspecting or reviewing questions in the Mistake Notebook.
+
+---
+
 ## [05/12/2026] Chemistry Physical-Properties Taxonomy Isolation Acceptance (`SubjectTaxonomyHelper.cs`)
 - **Fixed False Physics Classification (`SubjectTaxonomyHelper.InferSubjectName`)**: Neutralized `"tính chất vật lí"` / `"tính chất vật lý"` phrases prior to matching physics keywords and evaluated explicit Chemistry domains (`polymer`, `tơ`, `ester`, `hóa học`) ahead of bare `"vật lí"`, preventing Chemistry diagnostic items from reporting under `"Vật lí"` on subject breakdowns.
 - **Verification**: Added regression cases in [`ContentGrpcServiceSubjectIsolationTests.cs`](../V-Eval-Content_Service.Tests/Services/ContentGrpcServiceSubjectIsolationTests.cs); `dotnet test` passed **40/40** tests (`0` failures, `0` skipped); isolated `V-Eval-Content_Service.API` build succeeded with **0 Error(s)** (`8` pre-existing warnings in `UpdatePatternCommand.cs`).

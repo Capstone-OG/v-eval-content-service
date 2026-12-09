@@ -20,6 +20,13 @@
 
 ---
 
+## [05/12/2026] - Trả Về `PassageContent` & `PassageImageUrl` Trong API Chi Tiết Câu Hỏi (`GetQuestionById`)
+
+- **Ánh Xạ Đầy Đủ Ngữ Liệu Đọc Hiểu & Ảnh Ngữ Liệu ([`QuestionDtos.cs`](../V-Eval-Content_Service.Application/Questions/DTOs/QuestionDtos.cs), [`GetQuestionByIdQueryHandler.cs`](../V-Eval-Content_Service.Application/Questions/Queries/GetQuestionById/GetQuestionByIdQueryHandler.cs))**:
+  - Bổ sung `PassageContent` và `PassageImageUrl` vào `QuestionDetailDto` và ánh xạ từ `question.Passage?.Content` / `question.Passage?.ImageUrl` trong `GetQuestionByIdQueryHandler` (trước đây chỉ trả `PassageTitle`), giúp hiển thị đầy đủ đoạn văn và bảng số liệu trên Sổ tay lỗi sai SM-2.
+
+---
+
 ## [03/12/2026] - Quy Trình Bản Nháp Chỉnh Sửa SGK Từ Giảng Viên & Phê Duyệt / Lưu Trữ Phiên Bản (`TextbookRevisionDrafts`, `TextbookRevisionsController`)
 
 - **Bảng & Entity Phiên Bản Chỉnh Sửa SGK ([`TextbookRevisionDraft.cs`](../V-Eval-Content_Service.Domain/Entities/TextbookRevisionDraft.cs), [`ContentDbContext.cs`](../V-Eval-Content_Service.Infrastructure/Persistence/ContentDbContext.cs), [`SQL.sql`](../../../docs/SQL/SQL.sql))**:
@@ -234,3 +241,8 @@
 ### [24/11/2026 - Cập nhật chiều] Khóa & Mở khóa câu hỏi bị gắn cờ trực tiếp trên CSDL
 - Bổ sung `IsFlagged`, `FlagReason`, `FlaggedAt` trong `Question.cs`, `ContentDbContext.cs` & auto `ALTER TABLE` tại `Program.cs`.
 - Bổ sung API `/api/content/questions/flagged`, `/flag`, `/unflag` trong `QuestionsController.cs` và lọc `!q.IsFlagged` tại `ContentGrpcService.cs` & `GetQuestionsBySkillQueryHandler.cs`.
+
+
+## [03/12/2026]
+- Mở rộng `TextbookRevisionDraft` (`original_exercises_json`, `proposed_exercises_json`), `TextbookRevisionMapper` (`THEORY | METHOD | EXERCISES | BOTH | ALL`), `SaveTextbookDraftCommand`, `RollbackTextbookRevisionCommand`, `ContentDbContext` và `TextbookRevisionRepository` để hỗ trợ đầy đủ quy trình đề xuất chỉnh sửa 3 phần SGK (Lý thuyết, Ví dụ & Phương pháp, Câu hỏi & Bài tập).
+- Đồng bộ schema `v_eval_content."TextbookRevisionDrafts"` lên Supabase (31 cột).

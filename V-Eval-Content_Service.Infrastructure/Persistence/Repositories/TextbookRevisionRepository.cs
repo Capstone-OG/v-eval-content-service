@@ -50,8 +50,10 @@ namespace V_Eval_Content_Service.Infrastructure.Persistence.Repositories
                         ""baseline_version_id"" uuid,
                         ""original_theory"" text NOT NULL DEFAULT '',
                         ""original_method"" text NOT NULL DEFAULT '',
+                        ""original_exercises_json"" text NOT NULL DEFAULT '[]',
                         ""proposed_theory"" text NOT NULL DEFAULT '',
                         ""proposed_method"" text NOT NULL DEFAULT '',
+                        ""proposed_exercises_json"" text NOT NULL DEFAULT '[]',
                         ""change_summary"" text NOT NULL DEFAULT '',
                         ""status"" varchar(30) NOT NULL DEFAULT 'DRAFT',
                         ""is_active"" boolean NOT NULL DEFAULT false,
@@ -65,6 +67,8 @@ namespace V_Eval_Content_Service.Infrastructure.Persistence.Repositories
                         ""submitted_at"" timestamptz,
                         ""reviewed_at"" timestamptz
                     );
+                    ALTER TABLE v_eval_content.""TextbookRevisionDrafts"" ADD COLUMN IF NOT EXISTS ""original_exercises_json"" text NOT NULL DEFAULT '[]';
+                    ALTER TABLE v_eval_content.""TextbookRevisionDrafts"" ADD COLUMN IF NOT EXISTS ""proposed_exercises_json"" text NOT NULL DEFAULT '[]';
                     CREATE INDEX IF NOT EXISTS ""idx_textbook_revisions_source_target"" ON v_eval_content.""TextbookRevisionDrafts"" (""source_id"", ""target_key"");
                     CREATE INDEX IF NOT EXISTS ""idx_textbook_revisions_status"" ON v_eval_content.""TextbookRevisionDrafts"" (""status"");
                     CREATE INDEX IF NOT EXISTS ""idx_textbook_revisions_teacher"" ON v_eval_content.""TextbookRevisionDrafts"" (""teacher_id"");

@@ -88,6 +88,11 @@ namespace V_Eval_Content_Service.Application.TextbookRevisions.Commands.SaveText
             var proposedMethod = req.ProposedMethod ?? string.Empty;
             var originalTheory = req.OriginalTheory ?? activeBaseline?.ProposedTheory ?? string.Empty;
             var originalMethod = req.OriginalMethod ?? activeBaseline?.ProposedMethod ?? string.Empty;
+            var originalExercisesJson = TextbookRevisionMapper.NormalizeExercisesJson(
+                req.OriginalExercisesJson ?? activeBaseline?.ProposedExercisesJson);
+            var proposedExercisesJson = req.ProposedExercisesJson != null
+                ? TextbookRevisionMapper.NormalizeExercisesJson(req.ProposedExercisesJson)
+                : TextbookRevisionMapper.NormalizeExercisesJson(existingDraft?.ProposedExercisesJson ?? originalExercisesJson);
 
             if (existingDraft == null)
             {
@@ -108,8 +113,10 @@ namespace V_Eval_Content_Service.Application.TextbookRevisions.Commands.SaveText
                     BaselineVersionId = activeBaseline?.RevisionId,
                     OriginalTheory = originalTheory,
                     OriginalMethod = originalMethod,
+                    OriginalExercisesJson = originalExercisesJson,
                     ProposedTheory = proposedTheory,
                     ProposedMethod = proposedMethod,
+                    ProposedExercisesJson = proposedExercisesJson,
                     ChangeSummary = (req.ChangeSummary ?? string.Empty).Trim(),
                     Status = req.SubmitForReview ? "PENDING_REVIEW" : "DRAFT",
                     IsActive = false,
@@ -130,8 +137,10 @@ namespace V_Eval_Content_Service.Application.TextbookRevisions.Commands.SaveText
                 }
                 if (!string.IsNullOrEmpty(originalTheory)) existingDraft.OriginalTheory = originalTheory;
                 if (!string.IsNullOrEmpty(originalMethod)) existingDraft.OriginalMethod = originalMethod;
+                if (!string.IsNullOrWhiteSpace(req.OriginalExercisesJson)) existingDraft.OriginalExercisesJson = originalExercisesJson;
                 existingDraft.ProposedTheory = proposedTheory;
                 existingDraft.ProposedMethod = proposedMethod;
+                if (req.ProposedExercisesJson != null) existingDraft.ProposedExercisesJson = proposedExercisesJson;
                 existingDraft.ChangeSummary = (req.ChangeSummary ?? existingDraft.ChangeSummary ?? string.Empty).Trim();
                 existingDraft.TeacherName = teacherName;
                 existingDraft.UpdatedAt = now;

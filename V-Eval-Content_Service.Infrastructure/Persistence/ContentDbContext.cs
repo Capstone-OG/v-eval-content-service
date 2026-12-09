@@ -197,8 +197,10 @@ namespace V_Eval_Content_Service.Infrastructure.Persistence
                 entity.Property(e => e.BaselineVersionId).HasColumnName("baseline_version_id");
                 entity.Property(e => e.OriginalTheory).HasColumnName("original_theory").IsRequired();
                 entity.Property(e => e.OriginalMethod).HasColumnName("original_method").IsRequired();
+                entity.Property(e => e.OriginalExercisesJson).HasColumnName("original_exercises_json").HasDefaultValue("[]").IsRequired();
                 entity.Property(e => e.ProposedTheory).HasColumnName("proposed_theory").IsRequired();
                 entity.Property(e => e.ProposedMethod).HasColumnName("proposed_method").IsRequired();
+                entity.Property(e => e.ProposedExercisesJson).HasColumnName("proposed_exercises_json").HasDefaultValue("[]").IsRequired();
                 entity.Property(e => e.ChangeSummary).HasColumnName("change_summary").IsRequired();
                 entity.Property(e => e.Status).HasColumnName("status").HasMaxLength(30).IsRequired();
                 entity.Property(e => e.IsActive).HasColumnName("is_active").HasDefaultValue(false);
