@@ -138,7 +138,6 @@ using (var scope = app.Services.CreateScope())
         }
 
         await DiagnosticExamSeeder.SeedDiagnosticExamAsync(dbContext, logger);
-        await SkillPrerequisiteSeeder.SeedSkillsAndPrerequisitesAsync(dbContext, logger);
     }
     catch (Exception ex)
     {
