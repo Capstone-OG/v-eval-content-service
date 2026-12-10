@@ -246,3 +246,6 @@
 ## [03/12/2026]
 - Mở rộng `TextbookRevisionDraft` (`original_exercises_json`, `proposed_exercises_json`), `TextbookRevisionMapper` (`THEORY | METHOD | EXERCISES | BOTH | ALL`), `SaveTextbookDraftCommand`, `RollbackTextbookRevisionCommand`, `ContentDbContext` và `TextbookRevisionRepository` để hỗ trợ đầy đủ quy trình đề xuất chỉnh sửa 3 phần SGK (Lý thuyết, Ví dụ & Phương pháp, Câu hỏi & Bài tập).
 - Đồng bộ schema `v_eval_content."TextbookRevisionDrafts"` lên Supabase (31 cột).
+
+## [10/12/2026 - Bổ sung] Chặn Tái Seed 12 Kỹ Năng Mẫu Cũ Trong `SkillPrerequisiteSeeder`
+- Bổ sung guard `if (await context.Skills.AnyAsync()) return;` trong [SkillPrerequisiteSeeder.cs](../V-Eval-Content_Service.Infrastructure/Persistence/Seeds/SkillPrerequisiteSeeder.cs) để không tự tạo lại 12 node phẳng cũ mỗi lần restart service khi DB2 đã có đủ 962 dạng bài SGK.
