@@ -10,7 +10,6 @@ using V_Eval_Content_Service.Application.Common.Interfaces;
 using V_Eval_Content_Service.Application.Diagnostic.Queries.GetDiagnosticTest;
 using V_Eval_Content_Service.Infrastructure.Persistence;
 using V_Eval_Content_Service.Infrastructure.Persistence.Repositories;
-using V_Eval_Content_Service.Infrastructure.Persistence.Seeds;
 
 using V_Eval_Content_Service.Application.Common.Converters;
 
@@ -118,31 +117,5 @@ if (!app.Environment.IsDevelopment())
 // 11. Đăng ký Controllers và gRPC Service
 app.MapControllers();
 app.MapGrpcService<ContentGrpcService>();
-
-// 12. Tự động kiểm tra & Seed đề thi chẩn đoán 30 câu khi khởi động
-using (var scope = app.Services.CreateScope())
-{
-    var services = scope.ServiceProvider;
-    var logger = services.GetRequiredService<ILogger<Program>>();
-    try
-    {
-        var dbContext = services.GetRequiredService<ContentDbContext>();
-
-        if (dbContext.Database.IsRelational())
-        {
-            await dbContext.Database.ExecuteSqlRawAsync(@"
-                ALTER TABLE v_eval_content.""Questions""
-                    ADD COLUMN IF NOT EXISTS ""item_discrimination_a"" double precision NOT NULL DEFAULT 1.2,
-                    ADD COLUMN IF NOT EXISTS ""discrimination_reason"" text;
-            ");
-        }
-
-        await DiagnosticExamSeeder.SeedDiagnosticExamAsync(dbContext, logger);
-    }
-    catch (Exception ex)
-    {
-        logger.LogError(ex, "Lỗi khi chạy DiagnosticExamSeeder khởi tạo dữ liệu mẫu.");
-    }
-}
 
 app.Run();
